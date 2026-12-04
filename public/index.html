@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>INVESTOR — Investor Intelligence System</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c10'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='none' stroke='%232f6bff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%232f6bff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="autotrade.css" />
+  <link rel="stylesheet" href="auth.css" />
+  <script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- AUTH GATE: covers the app until a verified session exists (auth.js fills it) -->
+  <div id="authScreen"><div style="display:flex;flex-direction:column;align-items:center;gap:14px;color:#8a93a6"><span class="auth-spin" style="width:26px;height:26px;border-width:3px"></span>Loading INVESTOR…</div></div>
+  <div id="acctRoot"></div>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="side-brand">
+        <span class="side-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16l5-6 4 3 5-8 4 5"/></svg></span>
+        <div class="side-bt"><span class="side-name">INVESTOR</span><span class="side-tag">Investor Intelligence System</span></div>
+      </div>
+      <nav class="side-nav">
+        <div class="nav-group">Discover</div>
+        <button class="side-link active" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><span>Markets</span></button>
+        <button class="side-link" data-page="screeners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Screener</span></button>
+        <button class="side-link" data-page="watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4V3z"/></svg><span>Watchlist</span></button>
+        <button class="side-link" data-page="commodities"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5h4.5a1.5 1.5 0 0 1 0 3H9h4.5a1.5 1.5 0 0 1 0 3H9"/></svg><span>Commodities</span></button>
+        <button class="side-link" data-page="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6M4 6l4-3 8 3 4-3v14l-4 3-8-3-4 3"/><path d="M8 3v14M16 6v14"/></svg><span>Compare</span><span class="nav-badge hidden" id="cmpNavBadge"></span></button>
+        <button class="side-link" data-page="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg><span>Research</span></button>
+        <div class="nav-group">Manage</div>
+        <button class="side-link" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l5-4 5 4"/><path d="M15 21V12l4-2v11"/></svg><span>Portfolio</span></button>
+        <button class="side-link" data-page="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Alerts</span></button>
+        <div class="nav-group">Automate</div>
+        <button class="side-link" data-page="autotrade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3.2"/></svg><span>Auto Trading</span></button>
+        <div class="nav-group">Track</div>
+        <button class="side-link" data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/><path d="M12.5 8h3.5M12.5 12h3.5"/></svg><span>Journal</span></button>
+        <button class="side-link" data-page="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M14 3v5h5"/></svg><span>Reports</span></button>
+        <div class="nav-group">System</div>
+        <button class="side-link" data-page="health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 6 4-12 2 6h6"/></svg><span>System Health</span></button>
+        <button class="side-link side-coverage" data-page="coverage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 5-6"/></svg><span>Coverage</span></button>
+        <button class="side-link side-settings" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V15z"/></svg><span>Settings</span></button>
+      </nav>
+      <button class="side-profile" id="profileBtn" type="button"><span class="pf-av">P</span><span class="pf-n">Profile</span><span class="pf-ch">›</span></button>
+    </aside>
+
+    <!-- MAIN COLUMN -->
+    <div class="maincol">
+      <header class="topbar">
+        <div class="topsearch">
+          <svg class="ts-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+          <input id="globalSearch" class="ts-input" placeholder="Search stocks (e.g. SBIN, TCS, RELIANCE)…" autocomplete="off" aria-label="Search stocks" />
+          <kbd class="ts-kbd">/</kbd>
+          <div id="globalSearchDrop" class="dropdown hidden"></div>
+        </div>
+        <div class="topright">
+          <span class="mkt-pill" id="mktPill" title="NSE market hours (IST)"><span class="mp-dot"></span><span id="mktPillTxt">Market</span></span>
+          <span class="topclock" id="topClock" title="Delayed data · not advice"></span>
+          <span class="delaybadge" title="Prices are delayed ~15 min (Yahoo Finance). Research/education only — not investment advice."><span class="db-dot"></span><span class="db-txt">Delayed ~15 min · not advice</span></span>
+          <div class="setbox">
+            <button id="bellBtn" class="iconbtn bell" title="Alerts" aria-label="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="bellDot" class="bell-dot hidden"></span></button>
+          </div>
+          <div class="setbox">
+            <button id="setBtn" class="iconbtn" title="Settings" aria-label="Settings">⚙</button>
+            <div id="setPanel" class="setpanel hidden"></div>
+          </div>
+          <div class="avatar" title="You">P</div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- HOME -->
+        <section id="page-home" class="page active">
+          <div class="pagehead">
+            <div>
+              <h1>Markets</h1>
+              <p class="sub">Your market intelligence dashboard — signals, opportunities and profit protection, all from the verified engine outputs. <span class="liveago"></span></p>
+            </div>
+            <button id="refreshHome" class="btn ghost">↻ Refresh</button>
+          </div>
+          <!-- Data-freshness strip: never show old intelligence as current -->
+          <div id="homeFreshness" class="freshbar hidden"></div>
+          <!-- SECTION A — MARKET OVERVIEW -->
+          <div class="mkt-overview" id="marketOverview">
+            <div class="mkt-card idx"><div class="mkt-k">NIFTY 50</div><div class="mkt-row"><span class="mkt-v" id="niftyV">—</span><span class="mkt-c" id="niftyC"></span></div></div>
+            <div class="mkt-card idx"><div class="mkt-k">SENSEX</div><div class="mkt-row"><span class="mkt-v" id="sensexV">—</span><span class="mkt-c" id="sensexC"></span></div></div>
+            <div class="mkt-card status"><div class="mkt-k">Market</div><div class="mkt-row"><span class="mkt-status" id="mktStatusHome">—</span></div></div>
+            <div class="mkt-card src"><div class="mkt-k">Source</div><div class="mkt-src" id="mktSourceHome">—</div></div>
+            <div class="mkt-spark" id="mktSpark"></div>
+          </div>
+
+          <!-- SECTION B — MARKET INTELLIGENCE SUMMARY -->
+          <div class="sec-h"><span>Market Intelligence</span><span class="sec-desc">The whole universe at a glance — technical signal distribution and quality coverage. Tap a tile to filter Top Opportunities.</span></div>
+          <div id="homeStats" class="statrow"></div>
+
+          <!-- SECTION C — TOP OPPORTUNITIES -->
+          <div class="sec-h" id="secTop"><span>Top Opportunities</span><span class="sec-desc">Best current setups, ranked by the existing recommendation + quality rules.</span><button class="sec-link" data-page="screeners" type="button">Open Screener →</button></div>
+          <div id="homeFilters" class="filterwrap hidden"></div>
+          <div id="homeCards" class="stocklist"></div>
+
+          <!-- SECTION D — TECHNICAL OPPORTUNITIES (chart-only) -->
+          <div class="sec-h"><span>Technical Opportunities <span class="sec-tag chartonly">chart-only</span></span><span class="sec-desc">Bullish weekly setups that have not passed or completed the quality checks. A technical signal — not a quality-qualified recommendation.</span></div>
+          <div id="techOpps" class="stocklist"></div>
+
+          <!-- SECTION E — STOCKS TO WATCH -->
+          <div class="sec-h"><span>Stocks to Watch</span><span class="sec-desc">No entry signal yet, but approaching a condition the data supports. Not a buy.</span></div>
+          <div id="watchSetups" class="stocklist"></div>
+
+          <!-- SECTION F — WEAKENING &amp; EXIT WARNINGS -->
+          <div class="sec-h"><span>Weakening &amp; Exit Warnings</span><span class="sec-desc">Trend weakening or a bearish signal — kept separate from new buying opportunities.</span></div>
+          <div id="weakening" class="stocklist"></div>
+
+          <!-- SECTION G — PROFIT PROTECTION -->
+          <div class="sec-h"><span>Profit Protection</span><span class="sec-desc">Holdings approaching a profit-taking threshold. Advisory only — the decision is yours.</span><button class="sec-link" data-page="dashboard" type="button">Open Portfolio →</button></div>
+          <div id="profitProtect" class="pp-wrap"></div>
+
+          <!-- SECTION H — WATCHLIST &amp; ALERTS -->
+          <div class="sec-h"><span>Watchlist &amp; Alerts</span></div>
+          <div class="home-wa">
+            <div class="wa-col"><div class="wa-h">Biggest movers</div><div id="marketMovers" class="mk-side-box"></div></div>
+            <div class="wa-col"><div class="wa-h">Your watchlist</div><div id="marketWatch" class="mk-side-box"></div></div>
+            <div class="wa-col"><div class="wa-h">Alerts</div><div id="marketAlerts" class="mk-side-box"></div></div>
+          </div>
+
+          <!-- COMMODITIES INTELLIGENCE (always visible on home) -->
+          <div class="sec-h cmd-sec-h"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 9.5h4.5a1.5 1.5 0 0 1 0 3H9h4.5a1.5 1.5 0 0 1 0 3H9"/></svg>Commodities Intelligence</span><span class="sec-desc">Gold, silver, energy &amp; metals — technical outlook, independent of the stock engine.</span><button class="sec-link" data-page="commodities" type="button">Open all →</button></div>
+          <div id="homeCommodities" class="cmd-grid"><div class="scanhint"><span class="spinner"></span>Loading commodity prices…</div></div>
+
+          <!-- MULTI-INDICATOR OPPORTUNITIES -->
+          <div class="sec-h"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg>Multi-Indicator Opportunities</span><span class="sec-desc">Strongest BUY/STRONG BUY from many indicators analysed together — separate from the weekly method.</span></div>
+          <div class="mi-styletabs" id="miStyleTabs" role="tablist">
+            <button class="mi-tab active" data-mstyle="swing">Swing</button>
+            <button class="mi-tab" data-mstyle="positional">Positional</button>
+            <button class="mi-tab" data-mstyle="intraday">Intraday</button>
+          </div>
+          <div id="homeMulti" class="mi-grid"><div class="scanhint"><span class="spinner"></span>Loading multi-indicator opportunities…</div></div>
+
+          <!-- PREDICTIVE MARKET OUTLOOK (summary) -->
+          <div class="sec-h"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><path d="M3 12a9 9 0 1 1 18 0"/><path d="M12 12l4-2"/></svg>Market outlook</span><span class="sec-desc">Directional lean across the 201-stock universe — a view, not a BUY/SELL call.</span><button class="sec-link" data-page="search" id="outlookExplore" type="button">Explore stocks →</button></div>
+          <div id="homeOutlook" class="outlook-summary"><div class="scanhint"><span class="spinner"></span>Loading market outlook…</div></div>
+        </section>
+
+        <!-- SEARCH -->
+        <section id="page-search" class="page">
+          <div class="searchwrap">
+            <input id="searchInput" class="searchbox" placeholder="Search a stock — type a name or symbol (e.g. Adani)" autocomplete="off" />
+            <div id="searchDrop" class="dropdown hidden"></div>
+          </div>
+          <div id="searchEmpty" class="empty">Search a stock to see its chart and signal.</div>
+          <div id="detail" class="detail hidden">
+            <div class="chartcard" id="chartCard">
+              <!-- Stock header: name/symbol, price, change, market status -->
+              <div class="trade-head">
+                <div class="th-id">
+                  <div class="th-top"><span id="cSym" class="csym">—</span><span id="cName" class="th-name"></span><span id="cExch" class="th-exch"></span></div>
+                  <div class="th-price-row">
+                    <span id="cPrice" class="cprice"></span>
+                    <span id="cChg" class="cchg"></span>
+                    <span id="cMktStatus" class="th-mkt"></span>
+                  </div>
+                  <div id="cFresh" class="cfresh"></div>
+                  <span id="liveChart" class="liveago"></span>
+                </div>
+                <div class="th-actions">
+                  <button id="starBtn" class="iconbtn star" title="Add to watchlist" aria-label="Watchlist">☆</button>
+                  <button id="journalBtn" class="addbtn chart" title="Log this trade in your journal">✎ Journal</button>
+                  <button id="addHoldBtn" class="addbtn chart" title="Add to your holdings">+ Holdings</button>
+                </div>
+              </div>
+              <!-- Chart control bar: timeframe range, interval, chart type, indicators, fullscreen -->
+              <div class="chart-ctrl">
+                <div class="tf-range" id="tfRange" role="tablist" aria-label="Timeframe">
+                  <button class="tf-chip active" data-tf="method" title="Weekly 9/21/50 method view with strategy markers">★ Method</button>
+                  <button class="tf-chip" data-tf="1D">1D</button>
+                  <button class="tf-chip" data-tf="1W">1W</button>
+                  <button class="tf-chip" data-tf="1M">1M</button>
+                  <button class="tf-chip" data-tf="3M">3M</button>
+                  <button class="tf-chip" data-tf="6M">6M</button>
+                  <button class="tf-chip" data-tf="1Y">1Y</button>
+                  <button class="tf-chip" data-tf="3Y">3Y</button>
+                  <button class="tf-chip" data-tf="5Y">5Y</button>
+                  <button class="tf-chip" data-tf="ALL">ALL</button>
+                </div>
+                <div class="chart-ctrl-right">
+                  <label class="iv-wrap" title="Candle interval">
+                    <select id="ivSelect" class="iv-select" aria-label="Candle interval"></select>
+                  </label>
+                  <label class="iv-wrap" title="Chart layout preset — a clean indicator set, not a trading recommendation">
+                    <select id="layoutSelect" class="iv-select" aria-label="Chart layout"></select>
+                  </label>
+                  <div class="ctype-toggle" id="ctypeToggle" title="Chart type">
+                    <button class="ctype-btn active" data-ctype="candle" aria-label="Candlestick">▦</button>
+                    <button class="ctype-btn" data-ctype="line" aria-label="Line">∿</button>
+                  </div>
+                  <div class="emabox">
+                    <button id="emaBtn" class="tf-chip emabtn" title="Indicators — EMAs, RSI, MACD…">ƒ Indicators</button>
+                    <div id="emaPop" class="emapop hidden"></div>
+                  </div>
+                  <button id="resetZoomBtn" class="tf-chip" title="Reset zoom / fit all" aria-label="Reset zoom">⤢</button>
+                  <button id="fsBtn" class="tf-chip" title="Full-screen chart" aria-label="Full-screen chart">⛶</button>
+                </div>
+              </div>
+              <div id="chartTfNote" class="chart-tfnote hidden"></div>
+              <div class="chart-area">
+                <div id="chartLegend" class="chartlegend"></div>
+                <div id="chartLoading" class="chart-loading hidden"><span class="spinner"></span>Loading chart…</div>
+                <div id="chartError" class="chart-error hidden"></div>
+                <div id="chart"></div>
+              </div>
+              <div id="chartMsg" class="chartmsg"></div>
+              <div class="chart-readings">
+                <button id="readingsToggle" class="readings-toggle" type="button" aria-expanded="false">▸ Indicator readings — what the indicators show</button>
+                <div id="chartReadings" class="readings-body hidden"></div>
+              </div>
+            </div>
+            <aside id="detailPanel" class="detailpanel"></aside>
+          </div>
+        </section>
+
+        <!-- DASHBOARD -->
+        <section id="page-dashboard" class="page">
+          <div class="pagehead">
+            <div><h1>Portfolio</h1><p class="sub">Your holdings — and when to exit. <span id="liveDash" class="liveago"></span></p></div>
+            <div class="head-actions"><button id="exportHoldings" class="btn ghost sm">↓ CSV</button><button id="refreshDash" class="btn ghost">↻ Refresh</button></div>
+          </div>
+          <div id="dashAlert"></div>
+          <div id="dashSummary" class="summary"></div>
+          <div class="sec-h"><span>Add a holding</span></div>
+          <form id="holdAdd" class="holdadd">
+            <div class="acwrap"><input id="hSym" placeholder="Add a stock (name or symbol)" autocomplete="off" />
+              <div id="hSymDrop" class="dropdown hidden"></div></div>
+            <input id="hQty" type="number" min="0" step="any" placeholder="Qty" />
+            <input id="hBuy" type="number" min="0" step="any" placeholder="Buy price (optional)" />
+            <button type="submit" class="btn">Add</button>
+          </form>
+          <div class="sec-h"><span>Your holdings</span><button class="sec-link" id="dashToReports" type="button">Full performance in Reports →</button></div>
+          <div id="dashHoldings" class="stocklist"></div>
+        </section>
+
+        <!-- WATCHLIST -->
+        <section id="page-watchlist" class="page">
+          <div class="pagehead">
+            <div><h1>Watchlist</h1><p class="sub">Stocks you’re tracking — tap the ★ on any card to add or remove. <span class="liveago"></span></p></div>
+            <button id="refreshWatch" class="btn ghost">↻ Refresh</button>
+          </div>
+          <div id="watchCards" class="cards"></div>
+        </section>
+
+        <!-- COMMODITIES -->
+        <section id="page-commodities" class="page">
+          <div class="pagehead">
+            <div><h1>Commodities</h1><p class="sub">Gold, silver, energy, metals and Indian gold/silver ETFs — technical outlook &amp; recommendations, independent of the stock engine. <span class="liveago"></span></p></div>
+            <button id="refreshCommodities" class="btn ghost">↻ Refresh</button>
+          </div>
+          <div class="searchwrap cmd-search">
+            <input id="cmdSearch" class="searchbox" placeholder="Search commodities &amp; ETFs — e.g. gold, silver, crude, Tata" autocomplete="off" />
+          </div>
+          <div id="commoditiesBody"><div class="scanhint"><span class="spinner"></span>Loading commodities…</div></div>
+          <div id="commodityDetail" class="cmd-detail hidden"></div>
+        </section>
+
+        <!-- SCREENERS -->
+        <section id="page-screeners" class="page">
+          <div class="pagehead">
+            <div><h1>Screener</h1><p class="sub">Browse and filter every stock by quality, valuation, confluence and the method signal. <span class="liveago"></span></p></div>
+          </div>
+          <div id="screenBody"><div class="empty">Coming in this redesign.</div></div>
+        </section>
+
+        <!-- ALERTS -->
+        <section id="page-alerts" class="page">
+          <div class="pagehead">
+            <div><h1>Alerts</h1><p class="sub">Get notified when a price or the weekly signal crosses your level.</p></div>
+          </div>
+          <div id="alertsBody"><div class="empty">Coming in this redesign.</div></div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="page-reports" class="page">
+          <div class="pagehead">
+            <div><h1>Reports</h1><p class="sub">Your portfolio and the universe at a glance. <span class="liveago"></span></p></div>
+          </div>
+          <div id="reportsBody"><div class="empty">Coming in this redesign.</div></div>
+        </section>
+
+        <!-- JOURNAL -->
+        <section id="page-journal" class="page">
+          <div class="pagehead">
+            <div><h1>Trading Journal</h1><p class="sub">Record why you bought, the signal at the time, and what you learned on exit.</p></div>
+            <button id="exportJournal" class="btn ghost sm">↓ Export CSV</button>
+          </div>
+          <div id="journalBody"></div>
+        </section>
+
+        <!-- COMPARE -->
+        <section id="page-compare" class="page">
+          <div class="pagehead">
+            <div><h1>Compare stocks</h1><p class="sub">Put 2–5 stocks side by side — price, the weekly signal, EMAs, quality and valuation.</p></div>
+          </div>
+          <div id="compareBody"></div>
+        </section>
+
+        <!-- STOCK RESEARCH (H1/H2 — fundamental due diligence) -->
+        <section id="page-research" class="page">
+          <div class="pagehead">
+            <div><h1>Stock Research</h1><p class="sub">Eight-point fundamental due diligence, kept separate from the chart signal. Research completeness is not investment quality — and nothing here is advice.</p></div>
+            <button id="refreshResearch" class="btn ghost">↻ Refresh</button>
+          </div>
+          <div id="researchCoverage"><div class="scanhint"><span class="spinner"></span>Loading research coverage…</div></div>
+          <div class="rsch-searchwrap">
+            <div class="topsearch rsch-search">
+              <svg class="ts-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+              <input id="rschSym" class="ts-input" placeholder="Research a stock — name or symbol (e.g. Cummins, ICICI)…" autocomplete="off" aria-label="Research a stock" />
+              <div id="rschDrop" class="dropdown hidden"></div>
+            </div>
+          </div>
+          <div id="researchReport"></div>
+        </section>
+
+        <!-- COVERAGE (Trader Intelligence — Phase 1) -->
+        <section id="page-coverage" class="page">
+          <div class="pagehead">
+            <div><h1>Data coverage &amp; quality</h1><p class="sub">INVESTOR — data-availability status for the locked ~200-stock universe. <span class="liveago"></span></p></div>
+            <button id="refreshCoverage" class="btn ghost">↻ Refresh</button>
+          </div>
+          <div id="coverageBody"></div>
+        </section>
+
+        <!-- SYSTEM HEALTH -->
+        <section id="page-health" class="page">
+          <div class="pagehead">
+            <div><h1>System Health</h1><p class="sub">Is INVESTOR actually working? Scheduler, data sources, freshness and failures — so you don't have to assume.</p></div>
+            <button id="refreshHealth" class="btn ghost">↻ Refresh</button>
+          </div>
+          <div id="healthBody"><div class="scanhint"><span class="spinner"></span>Loading system status…</div></div>
+        </section>
+
+        <!-- AUTOMATED TRADING (rendered by autotrade.js) -->
+        <section id="page-autotrade" class="page"></section>
+
+        <!-- SETTINGS -->
+        <section id="page-settings" class="page">
+          <div class="pagehead">
+            <div><h1>Settings</h1><p class="sub">Chart defaults, indicator profiles, the trading journal, and your data — all in one place.</p></div>
+          </div>
+          <div id="settingsBody" class="settings-page"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toasts" class="toastwrap"></div>
+
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+  <script src="data-sync.js"></script>
+  <script src="autotrade.js"></script>
+</body>
+</html>
