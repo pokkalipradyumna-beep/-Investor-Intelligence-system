@@ -20,4 +20,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from backend import Handler as handler  # noqa: E402,F401  (Vercel uses this)
+from backend import Handler  # noqa: E402
+
+# Vercel's @vercel/python builder statically scans this file for a top-level
+# `app`, `application`, or `handler`. An `import ... as handler` ALIAS is not
+# recognised by that scan, so we define `handler` as a real subclass here
+# (identical behaviour to backend.Handler — a BaseHTTPRequestHandler subclass).
+class handler(Handler):  # noqa: E402  (Vercel uses this class as the request handler)
+    pass
