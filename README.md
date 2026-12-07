@@ -8,7 +8,7 @@ pip installs, no build step.
 
 ```bash
 cd C:/Users/DELL/trader-dashboard
-python server.py
+python backend.py
 ```
 
 Then open **http://localhost:8787** in a browser.
