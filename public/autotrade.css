@@ -5,7 +5,7 @@
 .at-tab{background:var(--surface);border:1px solid var(--line);color:var(--dim);padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
 .at-tab:hover{color:var(--txt);border-color:var(--accent)}
 .at-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.at-count{background:rgba(255,255,255,.18);border-radius:999px;padding:0 6px;font-size:11px;margin-left:3px}
+.at-count{background:var(--surface2);border-radius:999px;padding:0 6px;font-size:11px;margin-left:3px}
 .at-body{min-height:200px}
 
 .at-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
@@ -96,10 +96,10 @@
 .at-tbl tr:hover td{background:var(--surface2)}
 
 /* banners */
-.at-estop-banner{background:rgba(239,68,68,.12);border:1px solid var(--sell);color:#fecaca;border-radius:var(--r-md);padding:11px 15px;font-size:13px;font-weight:600;margin-bottom:14px}
-.at-ordbanner{background:rgba(245,158,11,.1);border:1px solid var(--warn);color:#fde68a;border-radius:var(--r-md);padding:11px 15px;font-size:12.5px;margin-bottom:14px;line-height:1.6}
+.at-estop-banner{background:rgba(239,68,68,.12);border:1px solid var(--sell);color:var(--sell);border-radius:var(--r-md);padding:11px 15px;font-size:13px;font-weight:600;margin-bottom:14px}
+.at-ordbanner{background:rgba(245,158,11,.1);border:1px solid var(--warn);color:var(--warn);border-radius:var(--r-md);padding:11px 15px;font-size:12.5px;margin-bottom:14px;line-height:1.6}
 .at-warn{border-color:var(--warn)}
-.at-err{border-color:var(--sell);color:#fecaca}
+.at-err{border-color:var(--sell);color:var(--sell)}
 .at-warn-line{color:var(--warn);font-size:12.5px;font-weight:600;margin-top:8px}
 
 /* brokers */

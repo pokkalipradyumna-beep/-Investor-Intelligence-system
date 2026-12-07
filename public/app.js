@@ -1062,17 +1062,17 @@ function fitChart() {
 
 function initChart() {
   chart = LightweightCharts.createChart($("chart"), {
-    layout: { background: { color: "#12151c" }, textColor: "#8a93a6" },
-    grid: { vertLines: { color: "#171b24" }, horzLines: { color: "#171b24" } },
-    rightPriceScale: { borderColor: "#222835", scaleMargins: { top: 0.08, bottom: 0.26 } },
-    timeScale: { borderColor: "#222835", timeVisible: false, rightOffset: 3, barSpacing: 6, tickMarkFormatter: (t, tt) => fmtAxisTick(t, tt) },
+    layout: { background: { color: "#FFFFFF" }, textColor: "#53607A" },
+    grid: { vertLines: { color: "#EDF1F6" }, horzLines: { color: "#EDF1F6" } },
+    rightPriceScale: { borderColor: "#E2E7EE", scaleMargins: { top: 0.08, bottom: 0.26 } },
+    timeScale: { borderColor: "#E2E7EE", timeVisible: false, rightOffset: 3, barSpacing: 6, tickMarkFormatter: (t, tt) => fmtAxisTick(t, tt) },
     localization: { timeFormatter: (t) => fmtBarTime(t) },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
     autoSize: true,
   });
   const LC = LightweightCharts;
-  candle = chart.addSeries(LC.CandlestickSeries, { upColor: "#15b870", downColor: "#f04444",
-    borderVisible: false, wickUpColor: "#15b870", wickDownColor: "#f04444" });
+  candle = chart.addSeries(LC.CandlestickSeries, { upColor: "#16A34A", downColor: "#DC2626",
+    borderVisible: false, wickUpColor: "#16A34A", wickDownColor: "#DC2626" });
   vol = chart.addSeries(LC.HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "vol" });
   chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
   l50 = chart.addSeries(LC.LineSeries, { color: EMA_COLORS[2], lineWidth: 2, priceLineVisible: false, lastValueVisible: false });

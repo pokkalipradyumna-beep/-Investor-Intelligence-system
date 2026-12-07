@@ -169,6 +169,7 @@
   }
 
   // ── Auth actions ─────────────────────────────────────────────────────────────
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var lastEmail = "";
   function doLogin() {
     var email = el("liEmail").value.trim(), pw = el("liPw").value, box = el("authMsg"), btn = el("liBtn");
@@ -189,13 +190,17 @@
     var name = el("suName").value.trim(), email = el("suEmail").value.trim(), pw = el("suPw").value, box = el("authMsg"), btn = el("suBtn");
     clearMsg(box);
     if (!name) return msg(box, "err", "Please enter your name.");
-    if (!email) return msg(box, "err", "Please enter your email.");
+    if (!EMAIL_RE.test(email)) return msg(box, "err", "Please enter a valid email address.");
     if (pw.length < 8) return msg(box, "err", "Password must be at least 8 characters.");
     busy(btn, true, "Creating…");
     sb.auth.signUp({ email: email, password: pw, options: { data: { full_name: name }, emailRedirectTo: REDIRECT } }).then(function (r) {
       busy(btn, false);
       if (r.error) return msg(box, "err", r.error.message);
       lastEmail = email;
+      // Email confirmation disabled → signUp returns an active session, and
+      // onAuthStateChange drops the user straight into the dashboard. Only when NO
+      // session comes back (confirmation still required) do we show the verify pane.
+      if (r.data && r.data.session) return;
       el("vfEmail").textContent = email;
       showPane("verify");
     });
@@ -237,7 +242,11 @@
   var currentUid = null;
   function handleSession(session, event) {
     var raw = session && session.user;
-    var user = (raw && raw.email_confirmed_at) ? raw : null;
+    // Authed = an active session exists. Email confirmation is disabled for this
+    // app, so a returned session means the user is in — we no longer require
+    // email_confirmed_at. The no-session branch below still handles an unconfirmed
+    // user defensively, should confirmation ever be re-enabled server-side.
+    var user = raw ? raw : null;
     window.investorUser = user;
     if (user) {
       document.body.classList.add("authed");
