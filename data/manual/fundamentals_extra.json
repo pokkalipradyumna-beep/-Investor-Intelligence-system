@@ -1,11 +1,204 @@
 {
- "generated_at": "2026-12-04T13:56:37+00:00",
+ "generated_at": "2026-12-07T15:47:09+00:00",
  "source_file": "data\\manual\\fundamentals_template.csv",
  "rows_read": 177,
- "accepted": 0,
- "not_filled": 177,
+ "accepted": 12,
+ "not_filled": 165,
  "rejected": [],
- "companies": {},
+ "companies": {
+  "BHARTIARTL.NS": {
+   "name": "Bharti Airtel",
+   "type": "telecom",
+   "roe": 18.16,
+   "pe": 33.5,
+   "pb": 12.45,
+   "promoter": 50.07,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/bharti-airtel-ltd/bhartiartl/532454/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "ITC.NS": {
+   "name": "ITC",
+   "type": "fmcg",
+   "roe": 24.56,
+   "pe": 19.81,
+   "pb": 5.22,
+   "promoter": 0,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/itc-ltd/itc/500875/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "HINDUNILVR.NS": {
+   "name": "Hindustan Unilever",
+   "type": "fmcg",
+   "roe": 30.67,
+   "pe": 34.7,
+   "pb": 10.36,
+   "promoter": 61.9,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/hindustan-unilever-ltd/hindunilvr/500696/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "LT.NS": {
+   "name": "Larsen & Toubro",
+   "type": "infra",
+   "roe": 21.56,
+   "pe": 27.29,
+   "pb": 8.65,
+   "promoter": 0,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/larsen-toubro-ltd/lt/500510/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "KOTAKBANK.NS": {
+   "name": "Kotak Mahindra Bank",
+   "type": "bank",
+   "roe": 14.29,
+   "pe": 24.28,
+   "pb": 4.7,
+   "promoter": 25.87,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/kotak-mahindra-bank-ltd/kotakbank/500247/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "AXISBANK.NS": {
+   "name": "Axis Bank",
+   "type": "bank",
+   "roe": 16.81,
+   "pe": 15.08,
+   "pb": 2.75,
+   "promoter": 7.86,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/axis-bank-ltd/axisbank/532215/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "BAJFINANCE.NS": {
+   "name": "Bajaj Finance",
+   "type": "nbfc",
+   "roe": 18.3,
+   "pe": 30.64,
+   "pb": 6.1,
+   "promoter": 54.67,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/bajaj-finance-ltd/bajfinance/500034/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "TITAN.NS": {
+   "name": "Titan Company",
+   "type": "retail",
+   "roe": 39.17,
+   "pe": 58.7,
+   "pb": 27.57,
+   "promoter": 52.9,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/titan-company-ltd/titan/500114/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "ULTRACEMCO.NS": {
+   "name": "UltraTech Cement",
+   "type": "cement",
+   "roe": 13.02,
+   "pe": 40.22,
+   "pb": 5.9,
+   "promoter": 58.48,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/ultratech-cement-ltd/ultracemco/532538/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "ASIANPAINT.NS": {
+   "name": "Asian Paints",
+   "type": "fmcg",
+   "roe": 26.82,
+   "pe": 49.98,
+   "pb": 13.81,
+   "promoter": 52.65,
+   "pledge": 10,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/asian-paints-ltd/asianpaint/500820/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "WIPRO.NS": {
+   "name": "Wipro",
+   "type": "it",
+   "roe": 18.28,
+   "pe": 15.04,
+   "pb": 3.15,
+   "promoter": 72.58,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/wipro-ltd/wipro/507685/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  },
+  "HCLTECH.NS": {
+   "name": "HCL Technologies",
+   "type": "it",
+   "roe": 36.83,
+   "pe": 22.35,
+   "pb": 11.25,
+   "promoter": 60.88,
+   "pledge": 0,
+   "_source": {
+    "source_name": "BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB)",
+    "source_url": "https://www.bseindia.com/stock-share-price/hcl-technologies-ltd/hcltech/532281/shareholding-pattern/",
+    "period": "Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM",
+    "retrieved_on": "2026-12-07",
+    "reliability": "RELIABLE"
+   }
+  }
+ },
  "reliability_tiers": [
   "VERIFIED_FILING",
   "RELIABLE",

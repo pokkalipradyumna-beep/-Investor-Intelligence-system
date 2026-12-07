@@ -1,20 +1,20 @@
 symbol,name,sector_model,reliability,roe,roce,roa,rev_cagr,profit_cagr,eps_cagr,de,interest_cov,fcf_positive,ocf_cr,fcf_cr,pe,pb,ps,ev_ebitda,book_value,promoter,pledge,order_book_cr,gnpa,nnpa,nim,deposit_growth,car,aum_cr,solvency_ratio,vnb_margin,combined_ratio,sssg,arpu,order_book_to_sales,source_name,source_url,period,retrieved_on
-BHARTIARTL.NS,Bharti Airtel,telecom,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ITC.NS,ITC,fmcg,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-HINDUNILVR.NS,Hindustan Unilever,fmcg,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-LT.NS,Larsen & Toubro,infra,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-KOTAKBANK.NS,Kotak Mahindra Bank,bank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-AXISBANK.NS,Axis Bank,bank,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-BAJFINANCE.NS,Bajaj Finance,nbfc,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+BHARTIARTL.NS,Bharti Airtel,telecom,RELIABLE,18.16,,,,,,,,,,,33.5,12.45,,,,50.07,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/bharti-airtel-ltd/bhartiartl/532454/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+ITC.NS,ITC,fmcg,RELIABLE,24.56,,,,,,,,,,,19.81,5.22,,,,0,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/itc-ltd/itc/500875/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+HINDUNILVR.NS,Hindustan Unilever,fmcg,RELIABLE,30.67,,,,,,,,,,,34.7,10.36,,,,61.9,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/hindustan-unilever-ltd/hindunilvr/500696/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+LT.NS,Larsen & Toubro,infra,RELIABLE,21.56,,,,,,,,,,,27.29,8.65,,,,0,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/larsen-toubro-ltd/lt/500510/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+KOTAKBANK.NS,Kotak Mahindra Bank,bank,RELIABLE,14.29,,,,,,,,,,,24.28,4.7,,,,25.87,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/kotak-mahindra-bank-ltd/kotakbank/500247/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+AXISBANK.NS,Axis Bank,bank,RELIABLE,16.81,,,,,,,,,,,15.08,2.75,,,,7.86,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/axis-bank-ltd/axisbank/532215/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+BAJFINANCE.NS,Bajaj Finance,nbfc,RELIABLE,18.3,,,,,,,,,,,30.64,6.1,,,,54.67,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/bajaj-finance-ltd/bajfinance/500034/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
 BAJAJFINSV.NS,Bajaj Finserv,nbfc,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 BAJAJ-AUTO.NS,Bajaj Auto,auto,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 BAJAJHLDNG.NS,Bajaj Holdings,nbfc,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-TITAN.NS,Titan Company,retail,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ULTRACEMCO.NS,UltraTech Cement,cement,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+TITAN.NS,Titan Company,retail,RELIABLE,39.17,,,,,,,,,,,58.7,27.57,,,,52.9,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/titan-company-ltd/titan/500114/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+ULTRACEMCO.NS,UltraTech Cement,cement,RELIABLE,13.02,,,,,,,,,,,40.22,5.9,,,,58.48,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/ultratech-cement-ltd/ultracemco/532538/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
 NESTLEIND.NS,Nestle India,fmcg,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-ASIANPAINT.NS,Asian Paints,fmcg,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-WIPRO.NS,Wipro,it,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-HCLTECH.NS,HCL Technologies,it,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+ASIANPAINT.NS,Asian Paints,fmcg,RELIABLE,26.82,,,,,,,,,,,49.98,13.81,,,,52.65,10,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/asian-paints-ltd/asianpaint/500820/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+WIPRO.NS,Wipro,it,RELIABLE,18.28,,,,,,,,,,,15.04,3.15,,,,72.58,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/wipro-ltd/wipro/507685/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
+HCLTECH.NS,HCL Technologies,it,RELIABLE,36.83,,,,,,,,,,,22.35,11.25,,,,60.88,0,,,,,,,,,,,,,,BSE official - Sep-2026 shareholding (promoter/pledge) + BSE-computed TTM ratios (ROE/PE/PB),https://www.bseindia.com/stock-share-price/hcl-technologies-ltd/hcltech/532281/shareholding-pattern/,Q2 FY27 (Sep 2026) shareholding; ROE/PE/PB TTM,2026-12-07
 TECHM.NS,Tech Mahindra,it,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 LTIM.NS,LTIMindtree,it,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 POWERGRID.NS,Power Grid Corporation,power,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
