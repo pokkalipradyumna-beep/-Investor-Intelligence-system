@@ -62,8 +62,8 @@ const PAGE_TITLES = { home: "Markets", dashboard: "Portfolio", search: "Search",
 function showPage(name) {
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + name));
   document.querySelectorAll(".navlink,.side-link").forEach((b) => b.classList.toggle("active", b.dataset.page === name));
-  document.title = (name === "search" && currentSym) ? currentSym.replace(".NS", "") + " · INVESTOR"
-    : (PAGE_TITLES[name] ? PAGE_TITLES[name] + " · INVESTOR" : "INVESTOR — Investor Intelligence System");
+  document.title = (name === "search" && currentSym) ? currentSym.replace(".NS", "") + " · TradeResearch"
+    : (PAGE_TITLES[name] ? PAGE_TITLES[name] + " · TradeResearch" : "TradeResearch — Indian Equity Research & Fundamental Intelligence");
   if (name === "search" && !chartReady) initChart();
   if (name === "home") { loadHome(); loadCommoditiesHome(); loadHomeOutlook(); loadHomeMulti(); }
   if (name === "dashboard") loadHoldings();
@@ -1384,7 +1384,7 @@ function nseStatus() {
 function renderChart(d) {
   drawCandles(d.candles, { markers: d.markers || [], intraday: false });
   $("cSym").textContent = d.symbol.replace(".NS", "");
-  document.title = d.symbol.replace(".NS", "") + " · INVESTOR";
+  document.title = d.symbol.replace(".NS", "") + " · TradeResearch";
   const nm = $("cName"); if (nm) nm.textContent = (d.quality && d.quality.name) || "";
   const ex = $("cExch"); if (ex) ex.textContent = /\.NS$/i.test(d.symbol) ? "NSE" : /\.BO$/i.test(d.symbol) ? "BSE" : "";
   $("cPrice").textContent = d.price != null ? "₹" + fmt(d.price) : "";
@@ -3055,7 +3055,7 @@ async function renderHealthPage() {
   try { h = await getHealth(true); }
   catch (e) { renderState(box, { icon: "📡", title: "Can't load status", msg: "Couldn't reach the health endpoint.", retry: true }, renderHealthPage); return; }
   if (!h || h.generated === false) {
-    box.innerHTML = `<div class="statebox"><div class="sb-ic">🗓️</div><div class="sb-t">No pipeline run recorded yet</div><div class="sb-m">INVESTOR's engine is scheduled on GitHub Actions (free). It runs after NSE close and will populate this page automatically.</div></div>`;
+    box.innerHTML = `<div class="statebox"><div class="sb-ic">🗓️</div><div class="sb-t">No pipeline run recorded yet</div><div class="sb-m">The TradeResearch engine is scheduled on GitHub Actions (free). It runs after NSE close and will populate this page automatically.</div></div>`;
     return;
   }
   const OVR = { OK: ["ok", "Operational"], DEGRADED: ["warn", "Degraded — some jobs failed"], FAILED: ["bad", "Failed"] };
@@ -3578,7 +3578,7 @@ function importBackupFile(file) {
     let payload;
     try { payload = JSON.parse(reader.result); } catch (e) { showToast("That file isn't valid JSON", "err"); return; }
     const data = payload && payload.data;
-    if (!data || typeof data !== "object" || Array.isArray(data)) { showToast("Not an INVESTOR backup", "err"); return; }
+    if (!data || typeof data !== "object" || Array.isArray(data)) { showToast("Not a TradeResearch backup", "err"); return; }
     const keys = Object.keys(data).filter((k) => BACKUP_KEYS.includes(k));
     const journal = Array.isArray(payload.journal) ? payload.journal : [];
     if (!keys.length && !journal.length) { showToast("Backup has no recognised data", "err"); return; }

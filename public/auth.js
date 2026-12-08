@@ -60,20 +60,20 @@
     var screen = el("authScreen");
     if (!screen) return;
     screen.innerHTML =
-      '<div class="auth-loader"><span class="auth-spin" style="width:26px;height:26px;border-width:3px"></span>Loading INVESTOR…</div>' +
+      '<div class="auth-loader"><span class="auth-spin" style="width:26px;height:26px;border-width:3px"></span>Loading TradeResearch…</div>' +
       '<div class="auth-wrap">' +
       '  <div class="auth-hero">' +
       '    <div class="auth-brand"><span class="auth-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16l5-6 4 3 5-8 4 5"/></svg></span>' +
-      '      <div><div class="ab-name">INVESTOR</div><div class="ab-tag">Investor Intelligence System</div></div></div>' +
-      '    <h1>Research-grade intelligence for <span class="hl">smarter investing</span>.</h1>' +
-      '    <p>Weekly EMA 9/21/50 strategy, a quality + valuation engine, predictive outlook, multi-indicator analysis and commodities — all in one private workspace.</p>' +
+      '      <div><div class="ab-name">TradeResearch</div><div class="ab-tag">Indian Equity Research &amp; Fundamental Intelligence</div></div></div>' +
+      '    <h1>Fundamental research for <span class="hl">serious investors</span>.</h1>' +
+      '    <p>Company research, a quality &amp; valuation engine, sector-specific fundamentals and transparent, sourced financial data — all in one private workspace.</p>' +
       '    <ul class="auth-points">' +
-      '      <li>' + okIcon() + 'Your own portfolio, watchlist, alerts & journal</li>' +
+      '      <li>' + okIcon() + 'Company research, screener, watchlist &amp; portfolio</li>' +
       '      <li>' + okIcon() + 'Private by default — your data is yours alone</li>' +
-      '      <li>' + okIcon() + 'Delayed market data · research & education, not advice</li>' +
+      '      <li>' + okIcon() + 'Delayed market data · research &amp; education, not advice</li>' +
       '    </ul>' +
       '    <div class="auth-cta"><button class="btn-auth inline" id="ctaSignup">Sign Up</button><button class="btn-auth inline btn-ghost" id="ctaLogin">Login</button></div>' +
-      '    <p class="auth-disc">INVESTOR provides research and educational analysis only. It is not investment advice and does not execute trades for you. Market data is delayed.</p>' +
+      '    <p class="auth-disc">TradeResearch provides research and educational analysis only. It is not investment advice and does not execute trades for you. Market data is delayed.</p>' +
       '  </div>' +
       '  <div class="auth-card">' + authCardHTML() + '</div>' +
       '</div>';
@@ -86,16 +86,16 @@
       '<div class="auth-msg" id="authMsg"></div>' +
       // LOGIN
       '<div class="auth-pane active" data-pane="login">' +
-      '  <h2>Welcome back</h2><p class="ac-sub">Log in to your INVESTOR account.</p>' +
+      '  <h2>Welcome back</h2><p class="ac-sub">Log in to your TradeResearch account.</p>' +
       '  <div class="auth-field"><label>Email</label><div class="auth-input-wrap"><input class="auth-input" type="email" id="liEmail" autocomplete="email" placeholder="you@example.com"></div></div>' +
       '  <div class="auth-field"><label>Password</label>' + pwInput("liPw", "current-password") + '</div>' +
       '  <div class="auth-row"><label class="auth-check"><input type="checkbox" id="liRemember" checked>Remember me</label><button class="auth-link" data-go="forgot">Forgot password?</button></div>' +
       '  <button class="btn-auth" id="liBtn">Log in</button>' +
-      '  <div class="auth-switch">New to INVESTOR? <button class="auth-link" data-go="signup">Create an account</button></div>' +
+      '  <div class="auth-switch">New to TradeResearch? <button class="auth-link" data-go="signup">Create an account</button></div>' +
       '</div>' +
       // SIGNUP
       '<div class="auth-pane" data-pane="signup">' +
-      '  <h2>Create your account</h2><p class="ac-sub">Start your private INVESTOR workspace.</p>' +
+      '  <h2>Create your account</h2><p class="ac-sub">Start your private TradeResearch workspace.</p>' +
       '  <div class="auth-field"><label>Full name</label><div class="auth-input-wrap"><input class="auth-input" type="text" id="suName" autocomplete="name" placeholder="Your name"></div></div>' +
       '  <div class="auth-field"><label>Email</label><div class="auth-input-wrap"><input class="auth-input" type="email" id="suEmail" autocomplete="email" placeholder="you@example.com"></div></div>' +
       '  <div class="auth-field"><label>Password</label>' + pwInput("suPw", "new-password") + '<div class="pw-meter"><span id="suMeter"></span></div><div class="pw-hint" id="suHint">At least 8 characters.</div></div>' +

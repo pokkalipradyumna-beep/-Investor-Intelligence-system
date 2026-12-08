@@ -1,9 +1,10 @@
 :root{
-  --bg:#F5F7FA; --surface:#FFFFFF; --surface2:#F1F4F8; --line:#E2E7EE; --line-soft:#EDF1F6;
-  --txt:#0F172A; --dim:#53607A; --faint:#8A93A3;
-  --accent:#2563EB; --accent2:#1d4ed8; --accent-rgb:37,99,235;
-  --buy:#16A34A; --sell:#DC2626; --hold:#2563EB; --wait:#6b7280; --warn:#D97706;
-  --radius:14px; --shadow:0 1px 2px rgba(15,23,42,.04),0 4px 14px rgba(15,23,42,.06);
+  /* TradeResearch — approved institutional light palette (spec Part 11) */
+  --bg:#F7F9FC; --surface:#FFFFFF; --surface2:#EEF2F8; --line:#E5EAF1; --line-soft:#EDF1F6;
+  --txt:#202938; --dim:#64748B; --faint:#8A93A3;
+  --accent:#2878E5; --accent2:#1D63C8; --accent-rgb:40,120,229;
+  --buy:#16A36A; --sell:#DC4545; --hold:#2878E5; --wait:#6b7280; --warn:#D97706;
+  --radius:12px; --shadow:0 1px 2px rgba(32,41,56,.04),0 2px 8px rgba(32,41,56,.05);
   /* design-system scale (Phase 1): use these going forward for spacing + radii */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
   --r-sm:8px; --r-md:11px; --r-lg:14px;
