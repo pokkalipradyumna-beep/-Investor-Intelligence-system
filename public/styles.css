@@ -1709,3 +1709,27 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .mon-wrap{overflow-x:auto}
   .mon-table{min-width:720px}
 }
+
+/* ===================== R3 — Markets fundamentals-first ===================== */
+.mkt-f2{margin-bottom:22px}
+.mkt-f2 .dash-tablewrap{max-height:none}
+.tech-divider{display:flex;align-items:baseline;gap:12px;margin:26px 2px 14px;padding-top:16px;border-top:1px solid var(--line)}
+.tech-divider .td-l{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);flex:none}
+/* market breadth widget */
+.brd-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.brd-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--surface2)}
+.brd-bar i{display:block;height:100%}
+.brd-bar .brd-up{background:var(--buy)} .brd-bar .brd-fl{background:var(--line)} .brd-bar .brd-dn{background:var(--sell)}
+.brd-legend{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+.brd-item{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.brd-k{display:flex;align-items:center;gap:8px;color:var(--dim);font-weight:600}
+.brd-dot{width:9px;height:9px;border-radius:50%} .brd-dot.up{background:var(--buy)} .brd-dot.fl{background:var(--faint)} .brd-dot.dn{background:var(--sell)}
+.brd-v{font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt)} .brd-v.up{color:var(--buy)} .brd-v.dn{color:var(--sell)}
+.brd-v .brd-p{font-weight:600;color:var(--faint);font-size:12px;margin-left:4px}
+.brd-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft);font-size:12px;color:var(--dim)}
+.brd-foot b.up{color:var(--buy)} .brd-foot b.dn{color:var(--sell)}
+/* demote the signal-distribution tiles — smaller, quieter than fundamentals */
+.statrow.compact{gap:10px}
+.statrow.compact .statcard{padding:10px 12px;min-width:0}
+.statrow.compact .st-v{font-size:19px}
+.statrow.compact .st-l{font-size:10.5px}

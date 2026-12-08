@@ -2812,6 +2812,53 @@ function renderHomeStats() {
     const s = document.getElementById("secTop"); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" });
   }));
 }
+/* Markets — fundamentals-first block: sector performance + market breadth.
+   Computed from the live scan (suggestions) + the coverage map. No fabricated data. */
+function renderMarketFundamentals() {
+  const secBox = $("mktSectors"), brdBox = $("mktBreadth");
+  if (!secBox && !brdBox) return;
+  const rows = (suggestions || []).filter((x) => x.category !== "ERROR");
+  if (!rows.length) return;
+  if (!_dashCov) { fetch("/api/system/research/coverage").then((r) => r.json()).then((c) => { _dashCov = c; renderMarketFundamentals(); }).catch(() => {}); }
+  const covStatus = {};
+  if (_dashCov && _dashCov.rows) _dashCov.rows.forEach((r) => { covStatus[(r.symbol || "").toUpperCase()] = r.status; });
+  // ── Market breadth ──
+  let adv = 0, dec = 0, flat = 0, sum = 0, n = 0;
+  rows.forEach((x) => { const c = x.chg1w; if (c == null) return; n++; sum += c; if (c > 0.05) adv++; else if (c < -0.05) dec++; else flat++; });
+  const avg = n ? sum / n : null;
+  if (brdBox) {
+    const tot = adv + dec + flat || 1;
+    const pct = (v) => (100 * v / tot).toFixed(1) + "%";
+    brdBox.innerHTML = `
+      <div class="brd-bar"><i class="brd-up" style="width:${100 * adv / tot}%"></i><i class="brd-fl" style="width:${100 * flat / tot}%"></i><i class="brd-dn" style="width:${100 * dec / tot}%"></i></div>
+      <div class="brd-legend">
+        <div class="brd-item"><span class="brd-k"><span class="brd-dot up"></span>Advancers</span><span class="brd-v up">${adv} <span class="brd-p">${pct(adv)}</span></span></div>
+        <div class="brd-item"><span class="brd-k"><span class="brd-dot fl"></span>Unchanged</span><span class="brd-v">${flat} <span class="brd-p">${pct(flat)}</span></span></div>
+        <div class="brd-item"><span class="brd-k"><span class="brd-dot dn"></span>Decliners</span><span class="brd-v dn">${dec} <span class="brd-p">${pct(dec)}</span></span></div>
+      </div>
+      <div class="brd-foot">${n} stocks · avg weekly move <b class="${avg == null ? "" : avg >= 0 ? "up" : "dn"}">${avg == null ? "—" : (avg >= 0 ? "+" : "") + avg.toFixed(2) + "%"}</b></div>`;
+  }
+  // ── Sector performance ──
+  if (secBox) {
+    const bySec = {};
+    rows.forEach((x) => {
+      const s = (x.symbol || "").toUpperCase();
+      const sec = (typeof SECTORS !== "undefined" && SECTORS[s]) ? SECTORS[s] : "Other";
+      (bySec[sec] = bySec[sec] || { n: 0, chg: 0, chgN: 0, an: 0 });
+      bySec[sec].n++;
+      if (x.chg1w != null) { bySec[sec].chg += x.chg1w; bySec[sec].chgN++; }
+      if (covStatus[s] === "complete") bySec[sec].an++;
+    });
+    const list = Object.keys(bySec).map((k) => ({ sector: k, n: bySec[k].n, avg: bySec[k].chgN ? bySec[k].chg / bySec[k].chgN : null, an: bySec[k].an }))
+      .filter((r) => r.sector !== "Other").sort((a, b) => (b.avg == null ? -99 : b.avg) - (a.avg == null ? -99 : a.avg));
+    const tr = list.map((r) => {
+      const cls = r.avg == null ? "" : r.avg >= 0 ? "up" : "down";
+      const cs = r.avg == null ? "—" : (r.avg >= 0 ? "+" : "") + r.avg.toFixed(1) + "%";
+      return `<tr><td class="tl">${esc(r.sector)}</td><td class="tr-n">${r.n}</td><td class="tr-n ${cls}">${cs}</td><td class="tr-n">${r.an}<span class="dim">/${r.n}</span></td></tr>`;
+    }).join("");
+    secBox.innerHTML = `<table class="dash-table"><thead><tr><th class="tl">Sector</th><th class="tr-n">Cos</th><th class="tr-n">Avg 1W</th><th class="tr-n">Analysed</th></tr></thead><tbody>${tr}</tbody></table>`;
+  }
+}
 function wireStockCards(box) {
   box.querySelectorAll(".card").forEach((el) =>
     el.addEventListener("click", (e) => { if (!e.target.closest(".addbtn,.cardstar,.cardcmp,.cardalert,.viewbtn")) loadStock(el.dataset.sym); }));
@@ -3172,6 +3219,7 @@ async function loadSuggestions() {
       return;
     }
     renderHomeStats();
+    renderMarketFundamentals();
     renderFilters();
     renderHomeCards();
     renderTechOpps();
@@ -3327,7 +3375,7 @@ function loadHome() {
   renderHomeFreshness();
   renderProfitProtection();
   if (suggestions.length) {
-    renderHomeStats(); renderFilters(); renderHomeCards();
+    renderHomeStats(); renderMarketFundamentals(); renderFilters(); renderHomeCards();
     renderTechOpps(); renderWatchSetups(); renderWeakening(); renderMarketSide(); return;
   }
   $("homeFilters").classList.add("hidden");

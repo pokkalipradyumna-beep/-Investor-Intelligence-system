@@ -158,7 +158,7 @@
           <div class="pagehead">
             <div>
               <h1>Markets</h1>
-              <p class="sub">Indian index snapshot, sector performance and the weekly-method signal distribution. Technical signals — not investment advice. <span class="liveago"></span></p>
+              <p class="sub">Indian indices, sector performance, market breadth and fundamental coverage. Technical signals are shown below as a secondary view — not investment advice. <span class="liveago"></span></p>
             </div>
             <button id="refreshHome" class="btn ghost">↻ Refresh</button>
           </div>
@@ -173,9 +173,24 @@
             <div class="mkt-spark" id="mktSpark"></div>
           </div>
 
+          <!-- SECTION A2 — SECTOR PERFORMANCE + MARKET BREADTH (fundamentals-first) -->
+          <div class="dash-row2 mkt-f2">
+            <div class="dash-sec">
+              <div class="sec-h"><span>Sector performance</span><span class="sec-desc">Average weekly move &amp; fundamental coverage by sector.</span></div>
+              <div id="mktSectors" class="dash-tablewrap"><div class="scanhint"><span class="spinner"></span>Loading sectors…</div></div>
+            </div>
+            <div class="dash-sec">
+              <div class="sec-h"><span>Market breadth</span><span class="sec-desc">Advancers vs decliners (weekly) across the scanned universe.</span></div>
+              <div id="mktBreadth" class="brd-wrap"><div class="scanhint"><span class="spinner"></span>Loading breadth…</div></div>
+            </div>
+          </div>
+
+          <!-- ===== Technical signals — secondary to the fundamental view above ===== -->
+          <div class="tech-divider"><span class="td-l">Technical signals</span><span class="sec-desc">Weekly-method signal distribution and setups — a technical view, secondary to the fundamentals above. Not investment advice.</span></div>
+
           <!-- SECTION B — MARKET INTELLIGENCE SUMMARY -->
           <div class="sec-h"><span>Signal distribution</span><span class="sec-desc">The whole universe at a glance — weekly-method signal distribution and quality coverage. Tap a tile to filter the lists below.</span></div>
-          <div id="homeStats" class="statrow"></div>
+          <div id="homeStats" class="statrow compact"></div>
 
           <!-- SECTION C — TOP OPPORTUNITIES -->
           <div class="sec-h" id="secTop"><span>Top technical setups</span><span class="sec-desc">Best current setups, ranked by the existing recommendation + quality rules. A technical signal, not a fundamental recommendation.</span><button class="sec-link" data-page="screeners" type="button">Open Screener →</button></div>
