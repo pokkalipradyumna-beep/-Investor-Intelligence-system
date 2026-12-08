@@ -17,7 +17,8 @@ import dataclasses as _dc
 from intel.finstore.model import PeriodType, StatementType
 
 from .access import CompanyFinancials
-from .metrics import (MetricResult, MetricStatus, na, safe_ratio, worst_quality)
+from .metrics import (MetricKind, MetricResult, MetricStatus, na, safe_ratio,
+                      worst_quality)
 
 
 @_dc.dataclass
@@ -61,10 +62,11 @@ FRAMEWORKS: Dict[str, SectorFramework] = {
         {"debt_to_equity": "an insurer's liabilities are policy reserves, not debt",
          "roce": "not meaningful", "ev_ebitda": "EBITDA not meaningful",
          "operating_margin": "underwriting + float economics, not an opex margin"},
-        [],  # VNB margin / solvency / combined ratio need keys outside the canonical set
-        "Judge on float economics, solvency and embedded value. The canonical line "
-        "items here do not yet carry VNB/solvency/combined-ratio, so those are "
-        "reported NOT_AVAILABLE rather than approximated."),
+        ["solvency_ratio", "combined_ratio", "vnb_margin", "claims_ratio"],
+        "Judge on float economics, solvency and embedded value. Solvency, combined "
+        "ratio and VNB margin are taken verbatim where the insurer discloses them "
+        "(REPORTED); claims ratio is computed from net claims / net premium when both "
+        "are present. None is approximated — absent inputs are NOT_AVAILABLE."),
     "it": SectorFramework(
         "it", "Information technology", [m for m in _CORE if m != "ev_ebitda"] + ["ev_ebitda"],
         {}, [],
@@ -215,6 +217,31 @@ def compute_specific(cf: CompanyFinancials, fw: SectorFramework,
                 data_quality=worst_quality([inc.quality if inc else None,
                                             bs.quality if bs else None]),
                 provenance=_prov(cf, inc, bs), basis=_basis(inc, bs))
+        elif name in ("solvency_ratio", "combined_ratio", "vnb_margin"):
+            # disclosed by the insurer and taken verbatim — never approximated.
+            unit = "x" if name == "solvency_ratio" else "%"
+            lbl = {"solvency_ratio": "Solvency ratio",
+                   "combined_ratio": "Combined ratio",
+                   "vnb_margin": "VNB margin"}[name]
+            rptd = g(inc, name)
+            out[name] = (MetricResult(
+                name=lbl, value=rptd, unit=unit,
+                status=MetricStatus.CALCULATED, kind=MetricKind.REPORTED,
+                methodology="reported by the insurer (not recomputed)",
+                inputs={"reported": rptd},
+                data_quality=worst_quality([inc.quality if inc else None]),
+                provenance=_prov(cf, inc), basis=_basis(inc))
+                if rptd is not None else
+                na(lbl, unit, "reported by the insurer where disclosed",
+                   inputs={"reported": None}, kind=MetricKind.REPORTED))
+        elif name == "claims_ratio":
+            claims, prem = g(inc, "claims_incurred"), g(inc, "net_premium_income")
+            out[name] = safe_ratio(
+                "Claims ratio", claims, prem, unit="%", pct=True,
+                methodology="net claims incurred / net premium earned × 100",
+                inputs={"claims_incurred": claims, "net_premium_income": prem},
+                data_quality=worst_quality([inc.quality if inc else None]),
+                provenance=_prov(cf, inc), basis=_basis(inc))
         elif name == "asset_turnover":
             rev, ta = g(inc, "revenue"), g(bs, "total_assets")
             out[name] = safe_ratio(

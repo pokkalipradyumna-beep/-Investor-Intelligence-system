@@ -13,7 +13,7 @@ from typing import Dict, List, Optional
 from intel.finstore.model import PeriodType, StatementType
 
 from .access import CompanyFinancials
-from .growth import _ebitda
+from .growth import _ebitda, _gross_profit
 from .metrics import (MetricResult, MetricStatus, na, safe_ratio, worst_quality)
 
 
@@ -36,7 +36,7 @@ def analyse(cf: CompanyFinancials, period_type: PeriodType = PeriodType.ANNUAL
     bs = bs_series[-1] if bs_series else None
 
     rev, _, _ = cf.value(inc, "revenue")
-    gp, _, _ = cf.value(inc, "gross_profit")
+    gp = _gross_profit(cf, inc) if inc else None   # reported, else revenue − COGS
     op, _, _ = cf.value(inc, "operating_profit")
     ebitda = _ebitda(cf, inc) if inc else None
     npat, _, _ = cf.value(inc, "net_profit")

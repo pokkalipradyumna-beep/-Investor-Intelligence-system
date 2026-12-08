@@ -43,6 +43,38 @@ BENCHMARKS: Dict[str, Dict[str, Any]] = {
 }
 
 
+# ─────────────────────── sector-specific weighting (opt-in) ───────────────────────
+# Brief §8 asks us to ESTABLISH defensible sector weighting before any score —
+# not to emit a universal score by default. These are documented, transparent
+# weight profiles the caller may opt into; they reference only metrics that have a
+# benchmark above, so an un-benchmarkable metric is never silently weighted. Nothing
+# here is emitted unless the caller explicitly requests a sector-weighted composite.
+_INDUSTRIAL_WEIGHTS = {
+    "roe": 2.0, "roce": 2.0, "net_margin": 1.5, "operating_margin": 1.0,
+    "revenue_cagr": 1.5, "net_profit_cagr": 1.5, "debt_to_equity": 1.5,
+    "interest_coverage": 1.0, "cfo_to_pat": 1.5, "current_ratio": 0.5,
+}
+_LENDER_WEIGHTS = {
+    "roe": 2.0, "net_profit_cagr": 1.5, "nim": 2.0, "gnpa_pct": 2.0,
+    "nnpa_pct": 1.5, "capital_adequacy": 2.0, "credit_cost": 1.5,
+}
+SECTOR_WEIGHTS: Dict[str, Dict[str, float]] = {
+    "banks": _LENDER_WEIGHTS, "nbfc": _LENDER_WEIGHTS,
+    "it": _INDUSTRIAL_WEIGHTS, "fmcg": _INDUSTRIAL_WEIGHTS,
+    "manufacturing": _INDUSTRIAL_WEIGHTS, "infrastructure": _INDUSTRIAL_WEIGHTS,
+    "pharma": _INDUSTRIAL_WEIGHTS, "energy": _INDUSTRIAL_WEIGHTS,
+    "real_estate": _INDUSTRIAL_WEIGHTS, "other": _INDUSTRIAL_WEIGHTS,
+    # insurance deliberately has no default profile: too few of its disclosed
+    # metrics carry a defensible benchmark, so a weighted score would be fragile.
+}
+
+
+def default_weights(fw: "SectorFramework") -> Optional[Dict[str, float]]:
+    """The documented weight profile for a framework, or None where none is
+    defensible (then `composite` declines to produce a score — by design)."""
+    return SECTOR_WEIGHTS.get(fw.key)
+
+
 @_dc.dataclass
 class Assessment:
     metric: str
@@ -116,7 +148,10 @@ def limitations() -> List[str]:
         "Benchmarks are documented defaults, not calibrated against a sector "
         "distribution; they are transparent and overridable.",
         "No universal 0–100 score is emitted by default; a composite requires "
-        "explicit weights and a minimum number of scored metrics.",
+        "explicit weights (or an opt-in sector weight profile) and a minimum "
+        "number of scored metrics.",
+        "Sector weight profiles are documented defaults; insurance has none, so a "
+        "sector-weighted composite is declined there rather than fabricated.",
         "A missing metric is UNSCORED — never zero and never a penalty.",
         "The underlying measurements remain available independently of any score.",
     ]

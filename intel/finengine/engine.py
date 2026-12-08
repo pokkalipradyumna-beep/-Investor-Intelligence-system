@@ -61,10 +61,15 @@ def analyse_company(cf: CompanyFinancials, *, company: Optional[Company] = None,
                     market: Optional["_val.MarketData"] = None,
                     today: Optional[_dt.date] = None,
                     weights: Optional[Dict[str, float]] = None,
+                    use_sector_weights: bool = False,
                     period_type: PeriodType = PeriodType.ANNUAL) -> Dict[str, Any]:
     sector = sector or (company.sector if company else None)
     industry = industry or (company.industry if company else None)
     fw = _sectors.classify(sector, industry)
+    # Opt-in only: a sector-weighted composite is produced solely when asked for,
+    # and only where a defensible profile exists (brief §7/§8 — no score by default).
+    if weights is None and use_sector_weights:
+        weights = _scoring.default_weights(fw)
 
     report: Dict[str, Any] = {
         "company_id": cf.company_id,

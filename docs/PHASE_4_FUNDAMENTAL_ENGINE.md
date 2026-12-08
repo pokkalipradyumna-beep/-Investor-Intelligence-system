@@ -61,7 +61,9 @@ same normalised statements produce the same report regardless of provider origin
 - **Growth (§3A):** revenue, operating-profit, EBITDA, PAT, EPS — YoY (annual &
   quarterly) + CAGR over the annual series. Only comparable periods are paired
   (same type/basis, ≈365 days); CAGR only from positive endpoints.
-- **Profitability (§3B):** gross / operating / EBITDA / net margins; ROE, ROA (avg
+- **Profitability (§3B):** gross / operating / EBITDA / net margins (gross profit
+  falls back to **revenue − COGS** — an identity, not an estimate — when no direct
+  gross-profit line is present); ROE, ROA (avg
   balance where two exist, else period-end flagged), ROCE = EBIT / (equity + debt)
   — **India convention (ROCE, not ROIC)**.
 - **Financial health (§3C):** D/E, interest coverage, current ratio, net debt, and a
@@ -82,8 +84,11 @@ reason), and which sector-specific metrics it adds:
 - **Banks:** NIM, GNPA%, NNPA%, CASA ratio, capital adequacy, credit cost. **Excludes
   D/E, ROCE, EV/EBITDA, current ratio** (documented reasons).
 - **NBFCs:** NIM, asset quality, capital adequacy, credit cost; no D/E gate.
-- **Insurance:** excludes D/E / EV/EBITDA; VNB/solvency/combined-ratio are reported
-  **NOT_AVAILABLE** (the canonical keys don't carry them) — never approximated.
+- **Insurance:** excludes D/E / EV/EBITDA / operating-margin; **solvency ratio,
+  combined ratio and VNB margin are taken verbatim (REPORTED) where disclosed**, and
+  **claims ratio** (net claims / net premium) is CALCULATED when both are present.
+  Any absent input stays **NOT_AVAILABLE** — never approximated. No sector weight
+  profile exists for insurance, so an opt-in composite is declined, not fabricated.
 - **Manufacturing / infra / energy:** add asset turnover, working capital, capex
   intensity. **IT / FMCG / pharma / real estate:** core + sector notes.
 - **other:** only universally-meaningful metrics; nothing excluded silently.
@@ -107,7 +112,14 @@ reason), and which sector-specific metrics it adds:
 otherwise it returns `None` with the reason. A missing metric is UNSCORED — never a
 zero and never a penalty. Raw measurements stay available independent of any score.
 
-## 7. Tests (§8) — `tests/test_finengine.py` (43 tests)
+Per brief §8, defensible **sector weight profiles** are now *established* (not auto-
+applied): `SECTOR_WEIGHTS` holds documented industrial vs lender profiles referencing
+only benchmarked metrics, exposed via `default_weights(fw)`. They are **opt-in** —
+`analyse_company(..., use_sector_weights=True)` uses the profile for the classified
+sector; the default still emits no score. Insurance has no profile, so even opting in
+declines a composite rather than fabricating one.
+
+## 7. Tests (§8) — `tests/test_finengine.py` (49 tests)
 
 Independently hand-calculated expected values (not the implementation's own
 arithmetic). Covers: safe arithmetic (zero denom, missing input, negative base,
@@ -115,9 +127,14 @@ non-positive CAGR endpoints); growth (CAGR, annual & quarterly YoY, insufficient
 periods); profitability (margins, average-vs-period-end ROE, India-ROCE, negative
 earnings); health; cash flow + persistent divergence; valuation incl. stale-price
 flagging and no-market-data; sector classification + bank/manufacturing specifics +
-reported-ratio preference + insurance-not-approximated; consolidated-preferred and
+reported-ratio preference; consolidated-preferred and
 **no cross-basis mixing**; restatement uses the corrected figure; worst-quality
-propagation; no-score-without-weights. **Full suite: 210 tests, OK** (was 167).
+propagation; no-score-without-weights. New in this pass: gross-margin COGS fallback
+(and its NA case), gross-profit growth via the fallback, insurance verbatim/NA +
+computed claims ratio, and opt-in sector weighting (including insurance's declined
+composite). **finengine suite: 49 tests, OK** (was 43). Full standard unittest
+regression: **196 tests, OK** (was 190). The separate `intel/outlook` audit scripts
+(`regime`/`recommend`/`outlook`) fail independently of this work and are out of scope.
 
 ## 8. Boundaries honoured (brief §9)
 

@@ -168,6 +168,13 @@ class Growth(unittest.TestCase):
         self.assertIsNone(m.value)
         self.assertEqual(m.status, MetricStatus.INSUFFICIENT_PERIODS)
 
+    def test_gross_profit_growth_uses_cogs_fallback(self):
+        # GP(2025) = 900-560 = 340 ; GP(2026) = 1000-600 = 400 → (400-340)/340 = 17.647%
+        stmts = [income("2025-03-31", revenue=900, net_profit=80, extra={"cogs": 560}),
+                 income("2026-03-31", revenue=1000, net_profit=90, extra={"cogs": 600})]
+        m = G.yoy_growth(CompanyFinancials("C1", stmts), PeriodType.ANNUAL)["gross_profit"]
+        self.assertAlmostEqual(m.value, 17.6471, places=3)
+
 
 # ───────────────────────── profitability ─────────────────────────
 class Profitability(unittest.TestCase):
@@ -205,6 +212,20 @@ class Profitability(unittest.TestCase):
         p = P.analyse(CompanyFinancials("C1", stmts))
         # -50 / 1000 * 100 = -5.0  (a loss is reported, never suppressed)
         self.assertAlmostEqual(p["net_margin"].value, -5.0, places=4)
+
+    def test_gross_margin_falls_back_to_revenue_minus_cogs(self):
+        # no direct gross_profit, but revenue 1000 & COGS 620 → GP 380 → 38.0 %
+        stmts = [income("2026-03-31", revenue=1000, net_profit=90,
+                        extra={"cogs": 620})]
+        p = P.analyse(CompanyFinancials("C1", stmts))
+        self.assertAlmostEqual(p["gross_margin"].value, 38.0, places=4)
+
+    def test_gross_margin_na_without_gross_profit_or_cogs(self):
+        # revenue present but neither gross_profit nor COGS → NOT_AVAILABLE, not 0
+        stmts = [income("2026-03-31", revenue=1000, net_profit=90)]
+        p = P.analyse(CompanyFinancials("C1", stmts))
+        self.assertIsNone(p["gross_margin"].value)
+        self.assertEqual(p["gross_margin"].status, MetricStatus.NOT_AVAILABLE)
 
 
 # ───────────────────────── health ─────────────────────────
@@ -349,10 +370,33 @@ class Sectors(unittest.TestCase):
         self.assertAlmostEqual(m["working_capital"].value, 200.0, places=4)  # 600-400
         self.assertAlmostEqual(m["capex_intensity"].value, 8.0, places=4)    # 80/1000
 
-    def test_insurance_reports_unavailable_rather_than_approximating(self):
+    def test_insurance_reports_verbatim_or_unavailable_never_approximated(self):
         fw = classify("Insurance")
-        self.assertEqual(fw.specific, [])  # no VNB/solvency approximation
+        # the framework now has real sector metrics, but they are REPORTED/computed
+        # from disclosed inputs — never approximated.
+        self.assertEqual(fw.specific,
+                         ["solvency_ratio", "combined_ratio", "vnb_margin", "claims_ratio"])
         self.assertIn("debt_to_equity", fw.excludes)
+        # with none of the insurance keys present, every specific metric is NOT_AVAILABLE
+        inc = income("2026-03-31", revenue=500, net_profit=60)
+        m = SEC.compute_specific(CompanyFinancials("C1", [inc]), fw)
+        for k in fw.specific:
+            self.assertIsNone(m[k].value, "%s should be NA without inputs" % k)
+            self.assertEqual(m[k].status, MetricStatus.NOT_AVAILABLE)
+
+    def test_insurance_specific_metrics_when_disclosed(self):
+        from intel.finengine.metrics import MetricKind
+        # solvency 1.9x & VNB 26.5% reported; claims 300 / net premium 500 = 60%
+        inc = income("2026-03-31", revenue=500, net_profit=60,
+                     extra={"solvency_ratio": 1.9, "combined_ratio": 98.5,
+                            "vnb_margin": 26.5, "claims_incurred": 300,
+                            "net_premium_income": 500})
+        m = SEC.compute_specific(CompanyFinancials("C1", [inc]), classify("Life insurance"))
+        self.assertAlmostEqual(m["solvency_ratio"].value, 1.9, places=4)
+        self.assertEqual(m["solvency_ratio"].kind, MetricKind.REPORTED)  # verbatim
+        self.assertAlmostEqual(m["combined_ratio"].value, 98.5, places=4)
+        self.assertAlmostEqual(m["vnb_margin"].value, 26.5, places=4)
+        self.assertAlmostEqual(m["claims_ratio"].value, 60.0, places=4)  # 300/500 (calc)
 
 
 # ───────────────────────── basis & restatements ─────────────────────────
@@ -430,6 +474,24 @@ class QualityAndScoring(unittest.TestCase):
                               weights=weights)
         self.assertIsNotNone(rep["composite_score"])
         self.assertTrue(0 <= rep["composite_score"] <= 100)
+
+    def test_sector_weight_profile_is_opt_in_only(self):
+        cf = CompanyFinancials("C1", three_year_company())
+        # default: no score even with a classified sector
+        base = analyse_company(cf, sector="FMCG", today=TODAY)
+        self.assertIsNone(base["composite_score"])
+        # opt-in to the documented FMCG (industrial) profile → a score appears
+        opted = analyse_company(cf, sector="FMCG", today=TODAY, use_sector_weights=True)
+        self.assertIsNotNone(opted["composite_score"])
+        self.assertTrue(0 <= opted["composite_score"] <= 100)
+
+    def test_insurance_has_no_sector_weight_profile(self):
+        cf = CompanyFinancials("C1", three_year_company())
+        # insurance has no defensible profile → opt-in still declines a score
+        rep = analyse_company(cf, sector="Life insurance", today=TODAY,
+                              use_sector_weights=True)
+        self.assertIsNone(rep["composite_score"])
+        self.assertIn("no composite", rep["composite_note"])
 
 
 # ───────────────────────── full report & provenance ─────────────────────────

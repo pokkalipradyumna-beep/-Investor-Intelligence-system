@@ -50,6 +50,21 @@ CASHFLOW_KEYS = {
     "cash_closing":   "Closing cash balance",
 }
 
+# ── insurance sector (reported line items where present) ────────────────────
+# Insurers do not fit industrial OR banking templates: their liabilities are
+# policy reserves and their economics are underwriting + float. The canonical
+# values here are the ones Indian insurers actually disclose; each is REPORTED
+# verbatim where present and NOT_AVAILABLE otherwise — never approximated.
+INSURANCE_KEYS = {
+    "net_premium_income":  "Net premium earned (net of reinsurance)",
+    "claims_incurred":     "Net claims / benefits incurred",
+    "underwriting_expenses": "Operating + commission expenses (underwriting)",
+    "solvency_ratio":      "Solvency ratio (x of required capital), as reported",
+    "combined_ratio":      "Combined ratio (%), as reported — general insurers",
+    "vnb_margin":          "Value of new business margin (%), as reported — life",
+    "persistency_61m":     "61-month persistency (%), as reported — life",
+}
+
 # ── banking / lending sector (reported line items where present) ────────────
 BANK_KEYS = {
     "interest_earned":     "Interest earned",
@@ -69,5 +84,5 @@ BANK_KEYS = {
 }
 
 ALL_KEYS = {}
-for _d in (INCOME_KEYS, BALANCE_KEYS, CASHFLOW_KEYS, BANK_KEYS):
+for _d in (INCOME_KEYS, BALANCE_KEYS, CASHFLOW_KEYS, INSURANCE_KEYS, BANK_KEYS):
     ALL_KEYS.update(_d)

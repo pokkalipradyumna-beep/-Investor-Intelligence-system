@@ -14,10 +14,12 @@ from .access import CompanyFinancials
 from .metrics import (MetricResult, MetricStatus, na, safe_cagr, safe_growth,
                       worst_quality)
 
-# canonical income keys we grow, and a derived EBITDA fallback
-_INCOME_LINES = ["revenue", "operating_profit", "ebitda", "net_profit", "eps"]
+# canonical income keys we grow, and derived EBITDA / gross-profit fallbacks
+_INCOME_LINES = ["revenue", "gross_profit", "operating_profit", "ebitda",
+                 "net_profit", "eps"]
 _LABELS = {
-    "revenue": "Revenue growth", "operating_profit": "Operating profit growth",
+    "revenue": "Revenue growth", "gross_profit": "Gross profit growth",
+    "operating_profit": "Operating profit growth",
     "ebitda": "EBITDA growth", "net_profit": "PAT growth", "eps": "EPS growth",
 }
 
@@ -34,9 +36,24 @@ def _ebitda(cf: CompanyFinancials, rec) -> Optional[float]:
     return None
 
 
+def _gross_profit(cf: CompanyFinancials, rec) -> Optional[float]:
+    """Gross profit = reported, else revenue − COGS when both present. This is an
+    identity, not an estimate (brief §6: nothing is ESTIMATED this phase)."""
+    v, _, _ = cf.value(rec, "gross_profit")
+    if v is not None:
+        return v
+    rev, _, _ = cf.value(rec, "revenue")
+    cogs, _, _ = cf.value(rec, "cogs")
+    if rev is not None and cogs is not None:
+        return rev - cogs
+    return None
+
+
 def _read(cf: CompanyFinancials, rec, key) -> Optional[float]:
     if key == "ebitda":
         return _ebitda(cf, rec)
+    if key == "gross_profit":
+        return _gross_profit(cf, rec)
     v, _, _ = cf.value(rec, key)
     return v
 
