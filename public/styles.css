@@ -1772,3 +1772,36 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .wl-empty-s{font-size:13.5px;color:var(--dim);line-height:1.6;margin:10px auto 22px;max-width:440px}
 .wl-empty-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .qflag{color:var(--warn);font-size:12px;margin-left:4px}
+
+/* ===================== R6 — Company Research financial tables ===================== */
+.met-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.met-table th{text-align:left;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);
+  padding:7px 12px;border-bottom:1px solid var(--line)}
+.met-table th.num,.met-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.met-table td{padding:9px 12px;border-bottom:1px solid var(--line-soft);color:var(--txt)}
+.met-table tbody tr:last-child td{border-bottom:0}
+.met-table .met-n{color:var(--dim);font-weight:500}
+.met-table .met-v b{font-weight:700}
+.met-table .met-b{color:var(--faint)}
+.met-table tr.met-na .met-v{color:var(--faint);font-style:italic}
+.met-badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid transparent}
+.met-badge.pass{color:var(--buy);background:rgba(22,163,106,.1);border-color:rgba(22,163,106,.25)}
+.met-badge.fail{color:var(--sell);background:rgba(220,69,69,.09);border-color:rgba(220,69,69,.22)}
+.met-badge.neutral{color:var(--faint);background:var(--surface2)}
+.met-dash{color:var(--faint);font-size:11.5px}
+/* each point block becomes a tidy card holding its table */
+.rsch-pt{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:4px 0 6px;margin-bottom:12px;overflow:hidden}
+.rsch-pt .rp-head{display:flex;align-items:center;gap:9px;padding:12px 14px 10px;border-bottom:1px solid var(--line-soft)}
+.rsch-pt .rp-head b{font-size:13.5px}
+.rsch-pt .rp-st{margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.rsch-pt .met-table{margin:0}
+.rsch-pt .met-table th{padding-left:14px;padding-right:14px}
+.rsch-pt .met-table td{padding-left:14px;padding-right:14px}
+.rsch-pt .rp-note{padding:10px 14px 2px;font-size:12.5px;color:var(--dim);line-height:1.55}
+.rp-ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.rp-ic.st-verified{color:var(--buy);background:rgba(22,163,106,.12)}
+.rp-ic.st-partial{color:var(--warn);background:rgba(217,119,6,.12)}
+.rp-ic.st-unavailable,.rp-ic.st-not_applicable{color:var(--faint);background:var(--surface2)}
+/* completeness progress bar in the summary */
+.co-prog{width:100%;height:6px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:8px}
+.co-prog i{display:block;height:100%;background:var(--accent);border-radius:999px}

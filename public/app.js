@@ -169,16 +169,24 @@ function renderResearchReport(d) {
   const sym = d.symbol, symClean = sym.replace(/\.(NS|BO)$/i, "");
   const bo = s.business_overview || {}, fh = s.financial_health || {}, gov = s.management_governance || {}, val = s.valuation || {}, tech = s.technical_setup || {}, sup = s.supplementary_data || {};
   const ptByN = {}; (ep.points || []).forEach((p) => { ptByN[p.n] = p; });
-  const metPill = (m) => {
-    if (!m.available) return `<span class="rm na">${esc(m.name.split(' (')[0])}: n/a</span>`;
-    const pc = m.pass === true ? "pass" : m.pass === false ? "fail" : "neutral";
-    return `<span class="rm ${pc}">${esc(m.name.split(' (')[0])}: <b>${esc(String(m.value))}${esc(m.unit || '')}</b>${m.thresh ? ` <i>(${esc(m.thresh)})</i>` : ''}</span>`;
+  // Financial table: one row per metric — value vs benchmark, with an honest
+  // assessment. Missing values show "n/a" and never count as passing.
+  const metTable = (metrics) => {
+    const rows = (metrics || []).map((m) => {
+      const nm = esc(m.name.split(" (")[0]);
+      if (!m.available) return `<tr class="met-na"><td class="met-n">${nm}</td><td class="met-v num">n/a</td><td class="met-b num">${m.thresh ? esc(m.thresh) : "—"}</td><td class="met-s"><span class="met-dash">no data</span></td></tr>`;
+      const st = m.pass === true ? '<span class="met-badge pass">Pass</span>'
+        : m.pass === false ? '<span class="met-badge fail">Below</span>'
+        : '<span class="met-badge neutral">—</span>';
+      return `<tr><td class="met-n">${nm}</td><td class="met-v num"><b>${esc(String(m.value))}${esc(m.unit || "")}</b></td><td class="met-b num">${m.thresh ? esc(m.thresh) : "—"}</td><td class="met-s">${st}</td></tr>`;
+    }).join("");
+    if (!rows) return '<div class="rsch-dim">No metrics captured for this section.</div>';
+    return `<table class="met-table"><thead><tr><th>Metric</th><th class="num">Value</th><th class="num">Benchmark</th><th>Assessment</th></tr></thead><tbody>${rows}</tbody></table>`;
   };
   const ptBlock = (n) => {
     const p = ptByN[n];
     if (!p) return '<div class="rsch-dim">Not applicable to this company.</div>';
-    const mets = (p.metrics || []).map(metPill).join("");
-    return `<div class="rsch-pt st-${p.status}"><div class="rp-head"><span class="rp-ic st-${p.status}">${_ptIcon(p.status)}</span><b>${esc(p.title)}</b><span class="rp-st">${esc(p.status.replace('_', ' '))}</span></div><div class="rp-mets">${mets || '<span class="rm na">not captured</span>'}</div>${p.assessment ? `<div class="rp-note">${esc(p.assessment)}</div>` : ''}${p.note ? `<div class="rp-note">${esc(p.note)}</div>` : ''}</div>`;
+    return `<div class="rsch-pt st-${p.status}"><div class="rp-head"><span class="rp-ic st-${p.status}">${_ptIcon(p.status)}</span><b>${esc(p.title)}</b><span class="rp-st">${esc(p.status.replace('_', ' '))}</span></div>${metTable(p.metrics)}${p.assessment ? `<div class="rp-note">${esc(p.assessment)}</div>` : ''}${p.note ? `<div class="rp-note">${esc(p.note)}</div>` : ''}</div>`;
   };
   const list = (arr) => (arr && arr.length) ? `<ul class="rsch-list">${arr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="rsch-dim">None noted.</div>`;
   const ovItem = (k, v) => `<div class="co-ovitem"><span class="co-k">${k}</span><span class="co-v">${v}</span></div>`;
@@ -197,7 +205,7 @@ function renderResearchReport(d) {
   const summary = `<div class="rsch-3way">
       <div class="r3"><span class="r3-l">Technical signal</span>${_techBadge(fa.technical_signal)}</div>
       <div class="r3"><span class="r3-l">Fundamental quality</span>${_fundBadge(fa.fundamental_quality)}</div>
-      <div class="r3"><span class="r3-l">Research completeness</span><span class="rsch-pill muted">${esc(fa.research_completeness)} · ${fa.research_completeness_pct}%</span></div>
+      <div class="r3"><span class="r3-l">Research completeness</span><span class="rsch-pill muted">${esc(fa.research_completeness)} · ${fa.research_completeness_pct}%</span><div class="co-prog"><i style="width:${Math.max(0, Math.min(100, fa.research_completeness_pct || 0))}%"></i></div></div>
     </div>
     <div class="rsch-reason">${esc(fa.reason)}</div>
     ${fa.governance_warnings && fa.governance_warnings.length ? `<div class="rsch-gov">⚠ Governance: ${fa.governance_warnings.map(esc).join(' · ')}</div>` : ""}
