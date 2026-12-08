@@ -17,16 +17,17 @@ scorer); the two are different concerns and both remain.
 
 | Check | Finding |
 |---|---|
-| Two expression-based uniqueness errors corrected? | **No — still present.** `supabase/migrations/0001_phase3_financial_data.sql` line 113 `unique (… coalesce(restated_of::text,''))` and line 158 `primary key (… coalesce(period_end,'1900-01-01'))`. Postgres rejects expressions in table-level UNIQUE / PRIMARY KEY constraints; both need a **unique index** (and the PK case needs a surrogate key or a NOT-NULL/DEFAULT column) instead. **Not fixed here — the brief forbids modifying migrations without separate approval.** |
+| Two expression-based uniqueness errors corrected? | **Now fixed (2026-12-08, with owner approval).** Both were expressions inside table-level constraints, which Postgres rejects. `fin_statements` now enforces its identity via a unique **expression index** `fin_statements_identity_uidx` over `coalesce(restated_of::text,'')`; `fin_provider_ratios` gained a surrogate `id … generated always as identity primary key` plus a unique **expression index** `fin_provider_ratios_identity_uidx` over `coalesce(period_end,'1900-01-01')`. The migration is still **not applied** — it is DDL only and has not been run against live Postgres (no `psql`/credential here), so it remains unexercised until the owner runs it. |
 | Data models support the required calculations? | **Yes.** `model.StatementRecord` + `LineItem` carry per-item normalised value (crore), reported label/value, provenance and quality — enough for every Phase 4 metric. |
 | Statements / periods / line items / provenance correct? | **Yes.** `ReportingPeriod` (type + basis + fiscal fields), per-line `reported_label`/`reported_value`, five distinct dates on `Provenance`, restatement via `restated_of`. |
 | Clean provider-independent access? | **Yes.** `store.FinStore` is an ABC; `get_statements(company_id)` returns canonical records with no provider leakage. Phase 4 reads through `finengine/access.py` only. |
 | Existing calculation/analysis modules? | The only existing fundamental module is `intel/fundamentals.py` — a **gate counter over curated scalars** (it does *not* recompute ratios from statements, per `docs/FUNDAMENTAL_METHODOLOGY.md §1`). Phase 4 fills exactly that gap and leaves it untouched. |
 
-**Unresolved Phase 3 blockers** (reported, not worked around): the two SQL
-expression-constraint errors; the migration is authored but **not applied** and
-unexercised against live Postgres; no provider adapter is wired, so there is **no
-real data** to analyse yet (the engine is validated on synthetic fixtures). None of
+**Remaining Phase 3 blockers** (reported, not worked around): the two SQL
+expression-constraint errors are now **corrected** (above) but the migration is
+still **not applied** and therefore unexercised against live Postgres; no provider
+adapter is wired, so there is **no real data** to analyse yet (the engine is
+validated on synthetic fixtures). None of
 these block building the engine, which is pure logic over the model.
 
 ---

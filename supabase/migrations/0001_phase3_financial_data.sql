@@ -109,9 +109,15 @@ create table if not exists public.fin_statements (
   ingestion_date  timestamptz not null default now(),  -- internal ingestion
   validation_date timestamptz,             -- last validation
   source_url    text,
-  parser_version text,
-  unique (internal_id, statement_type, period_id, provider, coalesce(restated_of::text,''))
+  parser_version text
 );
+-- Uniqueness must be an EXPRESSION INDEX, not a table UNIQUE constraint: Postgres
+-- does not allow an expression (coalesce(...)) in a UNIQUE/PRIMARY KEY constraint.
+-- Treating a NULL restated_of as '' lets an original and its restatement coexist
+-- while still forbidding a true duplicate (same company/type/period/provider/chain).
+create unique index if not exists fin_statements_identity_uidx
+  on public.fin_statements (
+    internal_id, statement_type, period_id, provider, coalesce(restated_of::text, ''));
 create table if not exists public.fin_line_items (
   record_id     uuid not null references public.fin_statements(record_id) on delete cascade,
   key           text not null,             -- canonical key, e.g. 'revenue'
@@ -147,16 +153,23 @@ create table if not exists public.fin_corporate_actions (
 );
 
 -- ── 12. provider-reported ratios (CROSS-CHECK only, never the source of truth) ─
+-- A PRIMARY KEY cannot contain an expression (coalesce(...)) and its columns must
+-- be NOT NULL, but period_end is intentionally nullable. So use a surrogate PK and
+-- enforce the intended identity (one row per company/provider/metric/period, a NULL
+-- period treated as a single sentinel row) through a unique expression index.
 create table if not exists public.fin_provider_ratios (
+  id            bigint generated always as identity primary key,
   internal_id   text not null references public.fin_companies(internal_id) on delete cascade,
   provider      text not null references public.fin_providers(name),
   metric        text not null,             -- pe|pb|roe|roce|roa|ev_ebitda
   company_value numeric,
   sector_value  numeric,
   period_end    date,
-  retrieval_date timestamptz,
-  primary key (internal_id, provider, metric, coalesce(period_end, '1900-01-01'))
+  retrieval_date timestamptz
 );
+create unique index if not exists fin_provider_ratios_identity_uidx
+  on public.fin_provider_ratios (
+    internal_id, provider, metric, coalesce(period_end, '1900-01-01'));
 
 -- ── 13. validation results + 14/15. provenance & freshness live on the rows ──
 create table if not exists public.fin_validation_results (
