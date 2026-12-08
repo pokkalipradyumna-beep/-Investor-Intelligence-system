@@ -58,14 +58,15 @@ function renderState(el, o, retryFn) {
 let chart, candle, vol, l9, l21, l50, markersPrim, chartReady = false;
 let currentSym = null, currentTf = getSettings().defaultTf, lastCandle = null, emaAt = {}, lastStockData = null;
 const lastv = (a) => (a && a.length ? a[a.length - 1].value : null);
-const PAGE_TITLES = { home: "Markets", dashboard: "Portfolio", search: "Search", watchlist: "Watchlist", screeners: "Screener", alerts: "Alerts", reports: "Reports", journal: "Journal", compare: "Compare", research: "Research", settings: "Settings", coverage: "Coverage", health: "System Health" };
+const PAGE_TITLES = { home: "Dashboard", markets: "Markets", dashboard: "Portfolio", search: "Search", watchlist: "Watchlist", screeners: "Stock Screener", alerts: "Alerts", reports: "Reports", journal: "Journal", compare: "Compare", research: "Company Research", settings: "Settings", coverage: "Coverage", health: "System Health" };
 function showPage(name) {
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + name));
   document.querySelectorAll(".navlink,.side-link").forEach((b) => b.classList.toggle("active", b.dataset.page === name));
   document.title = (name === "search" && currentSym) ? currentSym.replace(".NS", "") + " · TradeResearch"
     : (PAGE_TITLES[name] ? PAGE_TITLES[name] + " · TradeResearch" : "TradeResearch — Indian Equity Research & Fundamental Intelligence");
   if (name === "search" && !chartReady) initChart();
-  if (name === "home") { loadHome(); loadCommoditiesHome(); loadHomeOutlook(); loadHomeMulti(); }
+  if (name === "home") loadDashboard();
+  if (name === "markets") { loadMarket(); loadHome(); loadCommoditiesHome(); loadHomeOutlook(); loadHomeMulti(); }
   if (name === "dashboard") loadHoldings();
   if (name === "watchlist") loadWatchlist();
   if (name === "screeners") loadScreeners();
@@ -3217,6 +3218,180 @@ function loadHome() {
   const sb = document.getElementById("scanNow");
   if (sb) sb.addEventListener("click", loadSuggestions);
 }
+
+/* ============================ DASHBOARD (home) ============================
+   Fundamental-first overview. Six sections: market snapshot, quick research,
+   fundamental coverage, sector overview, watchlist summary, recently analysed.
+   Fundamental counts are kept visually separate from technical signals, which
+   live on the Markets page and inside each company's Technical Analysis section.
+   Real data only; delayed data is labelled; missing data is shown, never zeroed. */
+let _dashScan = null, _dashCov = null;
+function _cleanName(sym) { return (sym || "").replace(/\.(NS|BO)$/i, ""); }
+function _idxChg(q) { if (!q || q.price == null || !q.prev_close) return null; return (q.price / q.prev_close - 1) * 100; }
+function dashIdxTile(label, q, opts) {
+  opts = opts || {};
+  if (!q || q.price == null) return `<div class="dix"><div class="dix-k">${label}</div><div class="dix-v">—</div><div class="dix-c dim">unavailable</div></div>`;
+  const c = _idxChg(q);
+  const cls = opts.neutral ? "flat" : (c == null ? "flat" : c >= 0 ? "up" : "down");
+  const cs = c == null ? "" : (c >= 0 ? "+" : "") + c.toFixed(2) + "%";
+  return `<div class="dix"><div class="dix-k">${label}</div><div class="dix-v">${fmt(q.price)}</div><div class="dix-c ${cls}">${cs}</div></div>`;
+}
+function loadDashboard() {
+  const body = $("dashboardBody");
+  if (!body) return;
+  if (!body.querySelector(".dash-sec")) body.innerHTML = `<div class="scanhint"><span class="spinner"></span>Loading your research overview…</div>`;
+  Promise.allSettled([
+    fetch("/api/quote?symbols=" + encodeURIComponent("^NSEI,^BSESN,^NSEBANK,^INDIAVIX")).then((r) => r.json()),
+    fetch("/api/system/research/coverage").then((r) => r.json()),
+    (_dashScan ? Promise.resolve(_dashScan) : fetch("/api/scanner").then((r) => r.json())),
+  ]).then((res) => {
+    const idx = res[0].status === "fulfilled" ? (res[0].value.quotes || {}) : {};
+    const cov = res[1].status === "fulfilled" ? res[1].value : null;
+    const scan = res[2].status === "fulfilled" ? res[2].value : null;
+    if (scan && scan.results) _dashScan = scan;
+    if (cov) _dashCov = cov;
+    renderDashboard(idx, cov, (_dashScan && _dashScan.results) || []);
+  });
+}
+function renderDashboard(idx, cov, scanRows) {
+  const body = $("dashboardBody");
+  if (!body) return;
+  const nameBy = {}, rowBy = {};
+  scanRows.forEach((x) => { const s = (x.symbol || "").toUpperCase(); if (s) { nameBy[s] = x.name || _cleanName(s); rowBy[s] = x; } });
+
+  // ── Section 1 — Market overview ──
+  const anyIdx = idx["^NSEI"] || idx["^BSESN"];
+  const asOf = (idx["^NSEI"] || {}).as_of || (idx["^BSESN"] || {}).as_of;
+  const open = nseOpen() && asOf && isTodayIST(asOf);
+  const upd = asOf ? (() => { const t = new Date(asOf * 1000 + 330 * 60000); return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0") + " IST"; })() : "—";
+  const sec1 = `<div class="dash-sec">
+    <div class="sec-h"><span>Market overview</span><span class="sec-desc">Indian benchmark indices. Delayed ~15 min (Yahoo) — not advice.</span><button class="sec-link" data-page="markets" type="button">Open Markets →</button></div>
+    <div class="dash-ix">
+      ${dashIdxTile("NIFTY 50", idx["^NSEI"])}
+      ${dashIdxTile("SENSEX", idx["^BSESN"])}
+      ${dashIdxTile("NIFTY BANK", idx["^NSEBANK"])}
+      ${dashIdxTile("INDIA VIX", idx["^INDIAVIX"], { neutral: true })}
+      <div class="dix meta"><div class="dix-k">Market</div><div class="dix-v ${open ? "open" : "closed"}" style="font-size:16px">${anyIdx ? (open ? "Open" : "Closed") : "—"}</div><div class="dix-c dim">Yahoo · delayed · ${upd}</div></div>
+    </div></div>`;
+
+  // ── Section 2 — Quick research ──
+  const sec2 = `<div class="dash-sec">
+    <div class="sec-h"><span>Quick research</span></div>
+    <div class="dash-quick">
+      <button class="dq" data-dq="search" type="button"><span class="dq-ic">🔍</span><span class="dq-t">Search a company</span><span class="dq-s">Find any stock by name or symbol</span></button>
+      <button class="dq" data-page="screeners" type="button"><span class="dq-ic">▤</span><span class="dq-t">Stock Screener</span><span class="dq-s">Filter the universe by fundamentals</span></button>
+      <button class="dq" data-page="watchlist" type="button"><span class="dq-ic">★</span><span class="dq-t">Watchlist</span><span class="dq-s">The companies you follow</span></button>
+      <button class="dq" data-page="research" type="button"><span class="dq-ic">📄</span><span class="dq-t">Analyse a company</span><span class="dq-s">Full fundamental due diligence</span></button>
+    </div></div>`;
+
+  // ── Section 3 — Fundamental coverage (kept separate from signals) ──
+  let sec3;
+  if (cov && cov.counts) {
+    const c = cov.counts;
+    const covTile = (v, l, s, cls) => `<div class="dcov ${cls || ""}"><div class="dcov-v">${v}</div><div class="dcov-l">${l}</div>${s ? `<div class="dcov-s">${s}</div>` : ""}</div>`;
+    sec3 = `<div class="dash-sec">
+      <div class="sec-h"><span>Fundamental coverage</span><span class="sec-desc">How much of the universe carries verified fundamental data — not a market signal.</span><button class="sec-link" data-page="coverage" type="button">Full coverage →</button></div>
+      <div class="dash-cov">
+        ${covTile(c.complete != null ? c.complete : "—", "Fully analysed", "≥70% of checks verified", "ok")}
+        ${covTile(c.partial != null ? c.partial : "—", "Partial data", "some verified evidence", "near")}
+        ${covTile(c.missing != null ? c.missing : "—", "Awaiting data", "no curated fundamentals", "muted")}
+        ${covTile(c.verified_intake != null ? c.verified_intake : "—", "Verified intake", "BSE/filing-sourced", "ok")}
+        ${covTile(cov.universe_size != null ? cov.universe_size : "—", "Universe", "tracked companies", "")}
+      </div>
+      <div class="dash-meta">Fundamentals as of ${esc(cov.fundamentals_as_of || "—")}${cov.fundamentals_stale ? ' · <span class="rt-stale">STALE</span>' : ""} · last scan ${cov.generated_at ? esc(_agoShort(cov.generated_at)) : "—"} · ${cov.coverage_pct != null ? cov.coverage_pct + "% price coverage" : ""}</div>
+    </div>`;
+  } else {
+    sec3 = `<div class="dash-sec"><div class="sec-h"><span>Fundamental coverage</span></div><div class="dash-meta">Coverage data unavailable right now.</div></div>`;
+  }
+
+  // ── Section 4 — Sector overview (market perf + fundamental coverage by sector) ──
+  const covStatus = {};
+  if (cov && cov.rows) cov.rows.forEach((r) => { covStatus[(r.symbol || "").toUpperCase()] = r.status; });
+  const bySector = {};
+  scanRows.forEach((x) => {
+    const s = (x.symbol || "").toUpperCase();
+    const sector = (typeof SECTORS !== "undefined" && SECTORS[s]) ? SECTORS[s] : "Other";
+    (bySector[sector] = bySector[sector] || { n: 0, chg: 0, chgN: 0, analysed: 0 });
+    bySector[sector].n++;
+    if (x.chg1w != null) { bySector[sector].chg += x.chg1w; bySector[sector].chgN++; }
+    if (covStatus[s] === "complete") bySector[sector].analysed++;
+  });
+  const secRows = Object.keys(bySector).map((k) => { const v = bySector[k]; return { sector: k, n: v.n, avg: v.chgN ? v.chg / v.chgN : null, analysed: v.analysed }; })
+    .filter((r) => r.sector !== "Other").sort((a, b) => b.n - a.n).slice(0, 10);
+  let sec4;
+  if (secRows.length) {
+    const tr = secRows.map((r) => {
+      const cls = r.avg == null ? "" : r.avg >= 0 ? "up" : "down";
+      const cs = r.avg == null ? "—" : (r.avg >= 0 ? "+" : "") + r.avg.toFixed(1) + "%";
+      return `<tr><td class="tl">${esc(r.sector)}</td><td class="tr-n">${r.n}</td><td class="tr-n ${cls}">${cs}</td><td class="tr-n">${r.analysed}<span class="dim">/${r.n}</span></td></tr>`;
+    }).join("");
+    sec4 = `<div class="dash-sec">
+      <div class="sec-h"><span>Sector overview</span><span class="sec-desc">Average weekly move and fundamental coverage by sector.</span></div>
+      <div class="dash-tablewrap"><table class="dash-table">
+        <thead><tr><th class="tl">Sector</th><th class="tr-n">Companies</th><th class="tr-n">Avg 1W</th><th class="tr-n">Analysed</th></tr></thead>
+        <tbody>${tr}</tbody></table></div></div>`;
+  } else {
+    sec4 = `<div class="dash-sec"><div class="sec-h"><span>Sector overview</span></div><div class="dash-meta">Sector data loads with the universe scan.</div></div>`;
+  }
+
+  // ── Section 5 — Watchlist summary ──
+  const w = (typeof getWatch === "function") ? getWatch() : [];
+  let sec5;
+  if (!w.length) {
+    sec5 = `<div class="dash-sec"><div class="sec-h"><span>Your watchlist</span></div>
+      <div class="dash-empty">No companies yet. <button class="mk-link" data-page="screeners" type="button">Find companies in the Screener →</button></div></div>`;
+  } else {
+    const rows = w.slice(0, 8).map((x) => {
+      const s = (x.t || "").toUpperCase(); const r = rowBy[s];
+      const nm = (r && r.name) || x.n || _cleanName(s);
+      const price = r && r.price != null ? "₹" + fmt(r.price) : "—";
+      const c = r ? r.chg1w : null; const cls = c == null ? "dim" : c >= 0 ? "up" : "down";
+      const cs = c == null ? "" : (c >= 0 ? "+" : "") + c.toFixed(1) + "%";
+      const st = covStatus[s];
+      const q = st === "complete" ? '<span class="dq-pill ok">Analysed</span>' : st === "partial" ? '<span class="dq-pill near">Partial</span>' : '<span class="dq-pill muted">No data</span>';
+      return `<button class="dwl" data-co="${s}" type="button"><span class="dwl-n">${esc(nm)}</span><span class="dwl-q">${q}</span><span class="dwl-p">${price} <span class="${cls}">${cs}</span></span></button>`;
+    }).join("");
+    sec5 = `<div class="dash-sec">
+      <div class="sec-h"><span>Your watchlist</span><button class="sec-link" data-page="watchlist" type="button">Open Watchlist →</button></div>
+      <div class="dash-wl">${rows}</div></div>`;
+  }
+
+  // ── Section 6 — Recently analysed companies ──
+  let sec6;
+  const analysed = (cov && cov.rows ? cov.rows : []).filter((r) => r.status === "complete");
+  if (analysed.length) {
+    const rows = analysed.slice(0, 10).map((r) => {
+      const s = (r.symbol || "").toUpperCase();
+      const nm = nameBy[s] || _cleanName(s);
+      const comp = r.applicable ? Math.round(100 * (r.points || 0) / r.applicable) : null;
+      const compCls = comp == null ? "muted" : comp >= 70 ? "ok" : "near";
+      return `<tr data-co="${s}"><td class="tl"><b>${esc(nm)}</b> <span class="dim">${esc(_cleanName(s))}</span></td>
+        <td>${esc(cov.fundamentals_as_of || "—")}</td>
+        <td><span class="dq-pill ${compCls}">${r.points || 0}/${r.applicable || "—"} checks</span></td>
+        <td class="tr-n">${comp == null ? "—" : comp + "%"}</td>
+        <td>${r.governance ? '<span class="rt-stale">⚠ gov</span>' : esc(r.source || "—")}</td></tr>`;
+    }).join("");
+    sec6 = `<div class="dash-sec">
+      <div class="sec-h"><span>Recently analysed companies</span><span class="sec-desc">Companies with verified fundamental coverage. Click to open the full research.</span><button class="sec-link" data-page="research" type="button">All research →</button></div>
+      <div class="dash-tablewrap"><table class="dash-table rowlink">
+        <thead><tr><th class="tl">Company</th><th>Period</th><th>Assessment</th><th class="tr-n">Completeness</th><th>Source</th></tr></thead>
+        <tbody>${rows}</tbody></table></div></div>`;
+  } else {
+    sec6 = `<div class="dash-sec"><div class="sec-h"><span>Recently analysed companies</span></div><div class="dash-meta">No fully-analysed companies on file yet.</div></div>`;
+  }
+
+  body.innerHTML = sec1 + sec2 + sec3 + sec4 + sec5 + sec6;
+  const gs = $("globalSearch");
+  body.querySelectorAll('[data-dq="search"]').forEach((b) => b.addEventListener("click", () => { if (gs) { gs.focus(); gs.select && gs.select(); } }));
+  // rows / cards that open company research
+  body.querySelectorAll("[data-co]").forEach((el) => el.addEventListener("click", () => { const s = el.getAttribute("data-co"); showPage("research"); if (typeof loadResearchStock === "function") loadResearchStock(s); }));
+  setLive();
+}
+function _agoShort(iso) {
+  try { const t = new Date(iso).getTime(); const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "just now"; if (m < 60) return m + "m ago"; const h = Math.round(m / 60); if (h < 24) return h + "h ago"; return Math.round(h / 24) + "d ago"; } catch (e) { return "—"; }
+}
+(() => { const b = document.getElementById("refreshDashboard"); if (b) b.addEventListener("click", () => withBtnLoading(b, "Refreshing…", () => { _dashScan = null; _dashCov = null; return Promise.resolve(loadDashboard()); })); })();
 $("refreshHome").addEventListener("click", () =>
   withBtnLoading($("refreshHome"), "Refreshing…", () => { _healthCache = null; return loadSuggestions(); }));
 (() => { const b = document.getElementById("refreshHealth"); if (b) b.addEventListener("click", () => withBtnLoading(b, "Refreshing…", () => { _healthCache = null; return renderHealthPage(); })); })();
