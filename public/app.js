@@ -151,59 +151,110 @@ function _relBadge(r) { const m = { "VERIFIED_FILING": "ok", "RELIABLE": "info",
 function _fundBadge(q) { const m = { PASS: "ok", NEAR: "warn", FAIL: "danger", NO_DATA: "muted" }; return `<span class="rsch-pill ${m[q] || 'muted'}">${esc(q)}</span>`; }
 function _techBadge(t) { const cls = /BUY/.test(t) ? "ok" : t === "HOLD" ? "info" : t === "SELL" ? "danger" : "muted"; return `<span class="rsch-pill ${cls}">${esc(t)}</span>`; }
 function _ptIcon(st) { return { verified: "✓", partial: "~", unavailable: "—", not_applicable: "N/A" }[st] || "—"; }
-function renderResearchReport(d) {
-  const s = d.sections, fa = s.final_assessment, ep = d.eight_point, src = d.sources || {};
-  const points = (ep.points || []).map((p) => {
-    const mets = (p.metrics || []).map((m) => {
-      if (!m.available) return `<span class="rm na">${esc(m.name.split(' (')[0])}: n/a</span>`;
-      const pc = m.pass === true ? "pass" : m.pass === false ? "fail" : "neutral";
-      return `<span class="rm ${pc}">${esc(m.name.split(' (')[0])}: <b>${esc(String(m.value))}${esc(m.unit || '')}</b>${m.thresh ? ` <i>(${esc(m.thresh)})</i>` : ''}</span>`;
-    }).join("");
-    return `<div class="rsch-pt st-${p.status}"><div class="rp-head"><span class="rp-ic st-${p.status}">${_ptIcon(p.status)}</span><b>${p.n}. ${esc(p.title)}</b><span class="rp-st">${esc(p.status.replace('_', ' '))}</span></div><div class="rp-mets">${mets || '<span class="rm na">not captured</span>'}</div>${p.note ? `<div class="rp-note">${esc(p.note)}</div>` : ''}</div>`;
-  }).join("");
-  const list = (arr) => (arr && arr.length) ? `<ul class="rsch-list">${arr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="rsch-dim">None.</div>`;
-  const gov = s.management_governance || {}, tech = s.technical_setup || {}, bo = s.business_overview || {}, val = s.valuation || {};
-  const sup = s.supplementary_data || {};
-  const supCard = sup.available
+function _supCard(sup) {
+  return sup && sup.available
     ? `<div class="rsch-supp">
          <div class="rsch-supp-head"><b>Supplementary data</b> <span class="rt-stale">UNVERIFIED</span> <span class="rsch-dim">${esc(sup.source || '')} · ${esc(sup.reporting_period || sup.retrieved_at || '')} · ${sup.metrics_present} metrics</span></div>
          <div class="rsch-supp-grid">${(sup.metrics || []).map((m) => `<span class="rm neutral">${esc(m.key)}: <b>${esc(String(m.value))}${esc(m.unit || '')}</b></span>`).join("")}</div>
          <div class="rsch-foot">${esc(sup.note || '')}</div>
        </div>`
-    : `<div class="rsch-supp"><div class="rsch-supp-head"><b>Supplementary data</b> <span class="rsch-dim">— ${esc(sup.note || 'none')}</span></div></div>`;
-  $("researchReport").innerHTML = `
-  <div class="rsch-rpt">
-    <div class="rsch-rpt-head">
-      <div><h2>${esc(d.name)} <span class="rsch-dim">${esc(d.symbol.replace('.NS', ''))}</span></h2>
-        <div class="rsch-src">Source: ${esc(src.fundamentals || '—')} · as of ${esc(src.as_of || '—')}${src.age_days != null ? ` (${src.age_days}d)` : ''}${src.stale ? ' · <span class="rt-stale">STALE</span>' : ''}${src.reliability ? ` · ${_relBadge(src.reliability)}` : ''}${src.source_url ? ` · <a href="${esc(src.source_url)}" target="_blank" rel="noopener noreferrer">filing ↗</a>` : ''}</div></div>
-      ${_classBadge(fa.classification)}
-    </div>
-    <div class="rsch-3way">
+    : `<div class="rsch-supp"><div class="rsch-supp-head"><b>Supplementary data</b> <span class="rsch-dim">— ${esc((sup && sup.note) || 'none')}</span></div></div>`;
+}
+/* Company Research (B5): one page, reached by clicking any company. Reorganises
+   the existing research engine output into eleven labelled sections — fundamentals
+   first, technical analysis secondary — and surfaces data provenance. No new
+   engine, no fabricated history: a metric with no verified value shows "n/a". */
+function renderResearchReport(d) {
+  const s = d.sections, fa = s.final_assessment, ep = d.eight_point, src = d.sources || {};
+  const sym = d.symbol, symClean = sym.replace(/\.(NS|BO)$/i, "");
+  const bo = s.business_overview || {}, fh = s.financial_health || {}, gov = s.management_governance || {}, val = s.valuation || {}, tech = s.technical_setup || {}, sup = s.supplementary_data || {};
+  const ptByN = {}; (ep.points || []).forEach((p) => { ptByN[p.n] = p; });
+  const metPill = (m) => {
+    if (!m.available) return `<span class="rm na">${esc(m.name.split(' (')[0])}: n/a</span>`;
+    const pc = m.pass === true ? "pass" : m.pass === false ? "fail" : "neutral";
+    return `<span class="rm ${pc}">${esc(m.name.split(' (')[0])}: <b>${esc(String(m.value))}${esc(m.unit || '')}</b>${m.thresh ? ` <i>(${esc(m.thresh)})</i>` : ''}</span>`;
+  };
+  const ptBlock = (n) => {
+    const p = ptByN[n];
+    if (!p) return '<div class="rsch-dim">Not applicable to this company.</div>';
+    const mets = (p.metrics || []).map(metPill).join("");
+    return `<div class="rsch-pt st-${p.status}"><div class="rp-head"><span class="rp-ic st-${p.status}">${_ptIcon(p.status)}</span><b>${esc(p.title)}</b><span class="rp-st">${esc(p.status.replace('_', ' '))}</span></div><div class="rp-mets">${mets || '<span class="rm na">not captured</span>'}</div>${p.assessment ? `<div class="rp-note">${esc(p.assessment)}</div>` : ''}${p.note ? `<div class="rp-note">${esc(p.note)}</div>` : ''}</div>`;
+  };
+  const list = (arr) => (arr && arr.length) ? `<ul class="rsch-list">${arr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="rsch-dim">None noted.</div>`;
+  const ovItem = (k, v) => `<div class="co-ovitem"><span class="co-k">${k}</span><span class="co-v">${v}</span></div>`;
+  const sec = (id, title, inner, desc) => `<section class="co-sec" id="co-${id}"><div class="co-sh"><h3>${esc(title)}</h3>${desc ? `<span class="co-desc">${esc(desc)}</span>` : ""}</div>${inner}</section>`;
+
+  const SECTIONS = [["overview", "Company Overview"], ["summary", "Fundamental Summary"], ["business", "Business Analysis"], ["performance", "Financial Performance"], ["profitability", "Profitability"], ["health", "Financial Health"], ["cashflow", "Cash Flow"], ["valuation", "Valuation"], ["governance", "Shareholding & Governance"], ["technical", "Technical Analysis"], ["sources", "Sources & Data Quality"]];
+  const nav = `<div class="co-nav">${SECTIONS.map(([id, t]) => `<button class="co-navb" data-anchor="co-${id}" type="button">${esc(t)}</button>`).join("")}</div>`;
+
+  const overview = `<div class="co-ovgrid">
+    ${ovItem("Sector", esc(bo.type || bo.sector || "—"))}
+    ${ovItem("Latest period", esc(src.as_of || "—"))}
+    ${ovItem("Data source", esc(src.fundamentals || "—"))}
+    ${ovItem("Reliability", src.reliability ? _relBadge(src.reliability) : "—")}
+  </div>${bo.available && bo.business_model ? `<div class="co-biz">${esc(bo.business_model)}</div>` : ""}`;
+
+  const summary = `<div class="rsch-3way">
       <div class="r3"><span class="r3-l">Technical signal</span>${_techBadge(fa.technical_signal)}</div>
       <div class="r3"><span class="r3-l">Fundamental quality</span>${_fundBadge(fa.fundamental_quality)}</div>
       <div class="r3"><span class="r3-l">Research completeness</span><span class="rsch-pill muted">${esc(fa.research_completeness)} · ${fa.research_completeness_pct}%</span></div>
     </div>
     <div class="rsch-reason">${esc(fa.reason)}</div>
-    ${fa.governance_warnings && fa.governance_warnings.length ? `<div class="rsch-gov">⚠ Governance: ${fa.governance_warnings.map(esc).join(' · ')}</div>` : ''}
-    <h3 class="rsch-h">Eight-point fundamental checklist</h3>
-    <div class="rsch-pts">${points}</div>
-    <div class="rsch-grid">
-      <div class="rsch-card"><h4>Business overview</h4>${bo.available ? `<div>${esc(bo.business_model || '')}</div><div class="rsch-dim">${esc(bo.competitive_position || '')}</div>` : `<div class="rsch-dim">${esc(bo.note || 'Not captured.')}</div>`}<div class="rsch-dim">Type: ${esc(bo.type || '—')}</div></div>
-      <div class="rsch-card"><h4>Management & governance</h4><div>Promoter holding: <b>${gov.promoter != null ? esc(String(gov.promoter)) + '%' : 'n/a'}</b></div><div>Promoter pledge: ${gov.pledge_pct != null ? '<b>' + esc(String(gov.pledge_pct)) + '%</b>' : '<span class="rsch-dim">unavailable</span>'}</div>${gov.warnings && gov.warnings.length ? `<div class="rsch-gov sm">⚠ ${gov.warnings.map(esc).join(' · ')}</div>` : '<div class="rsch-dim">No governance flags on file.</div>'}</div>
-      <div class="rsch-card"><h4>Valuation</h4>${val.weekly_engine_tag ? `<div>Weekly-engine tag: <b>${esc(val.weekly_engine_tag)}</b></div>` : ''}<div class="rsch-dim">${esc(val.note || 'See the valuation engine for the multi-model intrinsic value.')}</div></div>
-      <div class="rsch-card"><h4>Industry & peers</h4><div class="rsch-dim">${esc((s.industry_peers && s.industry_peers.note) || 'Peer comparison not supplied.')}</div></div>
-      <div class="rsch-card"><h4>Recent developments</h4><div class="rsch-dim">${esc((s.recent_developments && s.recent_developments.note) || 'Not supplied to this report.')}</div></div>
-      <div class="rsch-card"><h4>Technical setup</h4>${tech.available ? `<div>Weekly: <b>${esc(tech.weekly_action || '—')}</b> — ${esc(tech.headline || '')}</div><div class="rsch-dim">9/21 ${esc(tech.signal_9_21 || '—')} · 21/50 ${esc(tech.signal_21_50 || '—')}${tech.source ? ' · ' + esc(tech.source) : ''}</div>` : `<div class="rsch-dim">${esc(tech.note || 'Not supplied.')}</div>`}</div>
-    </div>
-    <div class="rsch-grid2">
+    ${fa.governance_warnings && fa.governance_warnings.length ? `<div class="rsch-gov">⚠ Governance: ${fa.governance_warnings.map(esc).join(' · ')}</div>` : ""}
+    <div class="rsch-grid2" style="margin-top:14px">
       <div class="rsch-card ok"><h4>Positive factors (${s.positive_factors.length})</h4>${list(s.positive_factors)}</div>
       <div class="rsch-card danger"><h4>Negative factors (${s.negative_factors.length})</h4>${list(s.negative_factors)}</div>
       <div class="rsch-card warn"><h4>Major risks (${s.major_risks.length})</h4>${list(s.major_risks)}</div>
       <div class="rsch-card muted"><h4>Missing information (${s.missing_information.length})</h4>${list(s.missing_information)}</div>
+    </div>`;
+
+  const business = bo.available
+    ? `<div class="co-biz">${esc(bo.business_model || "")}</div>${bo.competitive_position ? `<div class="rsch-dim">Competitive position: ${esc(bo.competitive_position)}</div>` : ""}${ptBlock(1)}`
+    : `${ptBlock(1)}<div class="rsch-dim">${esc(bo.note || "Business model not captured in this report.")}</div>`;
+  const performance = `${ptBlock(3)}<div class="co-note">Full historical income statements are not in this data source; the growth gates above use reported 3-year CAGRs. No values are interpolated or inferred.</div>`;
+  const profitability = ptBlock(2);
+  const health = `${ptBlock(4)}${fh && fh.note ? `<div class="rsch-dim">${esc(fh.note)}</div>` : ""}`;
+  const cashflow = ptBlock(5);
+  const valuation = `${ptBlock(7)}${val.weekly_engine_tag ? `<div class="rsch-dim">Weekly-engine tag: <b>${esc(val.weekly_engine_tag)}</b></div>` : ""}${val.note ? `<div class="rsch-dim">${esc(val.note)}</div>` : ""}`;
+  const governance = `${ptBlock(8)}<div class="co-ovgrid" style="margin-top:10px">
+      ${ovItem("Promoter holding", gov.promoter != null ? esc(String(gov.promoter)) + "%" : "n/a")}
+      ${ovItem("Promoter pledge", gov.pledge_pct != null ? esc(String(gov.pledge_pct)) + "%" : '<span class="rsch-dim">unavailable</span>')}
+    </div>${gov.warnings && gov.warnings.length ? `<div class="rsch-gov sm">⚠ ${gov.warnings.map(esc).join(' · ')}</div>` : '<div class="rsch-dim">No governance flags on file.</div>'}`;
+  const technical = `<div class="co-tech">${tech.available ? `<div>Weekly action: <b>${esc(tech.weekly_action || "—")}</b> — ${esc(tech.headline || "")}</div><div class="rsch-dim">9/21 ${esc(tech.signal_9_21 || "—")} · 21/50 ${esc(tech.signal_21_50 || "—")}${tech.source ? " · " + esc(tech.source) : ""}</div>` : `<div class="rsch-dim">${esc(tech.note || "No technical setup supplied.")}</div>`}
+    <button class="btn co-chartbtn" data-chart="${esc(sym)}" type="button">📈 Open full price chart &amp; indicators</button>
+    <div class="co-note">Technical signals are secondary to the fundamental view and are not investment advice.</div></div>`;
+  const sources = `<div class="co-ovgrid">
+      ${ovItem("Source", esc(src.fundamentals || "—"))}
+      ${ovItem("Reporting period / as of", esc(src.as_of || "—") + (src.age_days != null ? ` (${src.age_days}d)` : ""))}
+      ${ovItem("Reliability", (src.reliability ? _relBadge(src.reliability) : "—") + (src.stale ? ' <span class="rt-stale">STALE</span>' : ""))}
+      ${ovItem("Research completeness", `${fa.research_completeness_pct}% (${ep.verified || 0} verified / ${ep.applicable || 0} applicable)`)}
     </div>
-    ${supCard}
-    <div class="rsch-foot">${esc(fa.note)}</div>
+    ${src.note ? `<div class="rsch-dim" style="margin-top:8px">${esc(src.note)}</div>` : ""}
+    ${_supCard(sup)}
+    <div class="rsch-foot">${esc(fa.note || "")}</div>`;
+
+  $("researchReport").innerHTML = `<div class="rsch-rpt co-rpt">
+    <div class="co-head">
+      <div><h2>${esc(d.name)} <span class="rsch-dim">${esc(symClean)}</span></h2>
+        <div class="rsch-src">${esc(src.fundamentals || "—")} · as of ${esc(src.as_of || "—")}${src.reliability ? " · " + _relBadge(src.reliability) : ""}</div></div>
+      ${_classBadge(fa.classification)}
+    </div>
+    ${nav}
+    ${sec("overview", "Company Overview", overview)}
+    ${sec("summary", "Fundamental Summary", summary, "Business quality is kept separate from the stock price signal.")}
+    ${sec("business", "Business Analysis", business)}
+    ${sec("performance", "Financial Performance", performance)}
+    ${sec("profitability", "Profitability", profitability)}
+    ${sec("health", "Financial Health", health)}
+    ${sec("cashflow", "Cash Flow", cashflow)}
+    ${sec("valuation", "Valuation", valuation)}
+    ${sec("governance", "Shareholding & Governance", governance)}
+    ${sec("technical", "Technical Analysis", technical)}
+    ${sec("sources", "Sources & Data Quality", sources)}
   </div>`;
+  const rep = $("researchReport");
+  rep.querySelectorAll(".co-navb[data-anchor]").forEach((b) => b.addEventListener("click", () => { const t = document.getElementById(b.dataset.anchor); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+  rep.querySelectorAll("[data-chart]").forEach((b) => b.addEventListener("click", () => { const sy = b.getAttribute("data-chart"); if (typeof loadStock === "function") loadStock(sy); }));
 }
 if ($("rschSym")) attachAutocomplete($("rschSym"), $("rschDrop"), (s) => { loadResearchStock(s.t); $("rschSym").value = ""; });
 if ($("refreshResearch")) $("refreshResearch").addEventListener("click", () => { _rschCoverage = null; renderResearchPage(); if (_rschLoadedSym) loadResearchStock(_rschLoadedSym); });
