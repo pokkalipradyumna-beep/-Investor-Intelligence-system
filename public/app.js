@@ -4053,14 +4053,29 @@ function renderHoldings(d) {
          <div class="ab-b">${exits.map((h) => `<b>${_cleanName(h.name)}</b> — ${h.note}`).join("<br>")}</div></div></div>`
     : "";
   const plcls = d.total_pl >= 0 ? "up" : "down";
+  // allocation strip — top holdings by current value, with an "Others" bucket
+  const PAL = ["#2878E5", "#16A36A", "#7C5CFC", "#D97706", "#0EA5A5", "#E0598B"];
+  const valued = hs.filter((h) => h.value != null && h.value > 0).sort((a, b) => b.value - a.value);
+  const tv = d.total_value || valued.reduce((s, h) => s + h.value, 0) || 1;
+  const top = valued.slice(0, 6), otherVal = valued.slice(6).reduce((s, h) => s + h.value, 0);
+  let allocHTML = "";
+  if (valued.length) {
+    const seg = top.map((h, i) => `<i style="width:${(100 * h.value / tv).toFixed(2)}%;background:${PAL[i % PAL.length]}" title="${esc(_cleanName(h.name))} ${Math.round(100 * h.value / tv)}%"></i>`).join("")
+      + (otherVal > 0 ? `<i style="width:${(100 * otherVal / tv).toFixed(2)}%;background:var(--line)" title="Other holdings"></i>` : "");
+    const leg = top.map((h, i) => `<span class="pf-lg"><span class="pf-dot" style="background:${PAL[i % PAL.length]}"></span>${esc(_cleanName(h.name))} <b>${Math.round(100 * h.value / tv)}%</b></span>`).join("")
+      + (otherVal > 0 ? `<span class="pf-lg"><span class="pf-dot" style="background:var(--line)"></span>Other <b>${Math.round(100 * otherVal / tv)}%</b></span>` : "");
+    allocHTML = `<div class="pf-alloc"><div class="pf-alloc-k">Portfolio allocation</div>
+      <div class="pf-alloc-bar">${seg}</div><div class="pf-alloc-legend">${leg}</div></div>`;
+  }
   $("dashSummary").innerHTML =
-    `<div class="stat"><div class="k">Invested</div><div class="v sm">₹${fmt(d.total_invested)}</div></div>
-     <div class="stat"><div class="k">Current value</div><div class="v sm" id="statValue">₹${fmt(d.total_value)}</div></div>
-     <div class="stat"><div class="k">Total P / L</div><div class="v sm ${plcls}" id="statPl">${d.total_pl >= 0 ? "+" : ""}₹${fmt(d.total_pl)}</div>
-       <div class="d ${plcls}" id="statPlPct">${d.total_pl_pct != null ? (d.total_pl_pct >= 0 ? "+" : "") + d.total_pl_pct + "%" : ""}</div></div>
-     <div class="stat"><div class="k">Holdings</div><div class="v sm">${hs.length}</div></div>
-     <div class="stat ${d.any_exit ? "alert" : ""}"><div class="k">Exit alerts</div>
-       <div class="v sm">${exits.length ? "⚠ " + exits.length : "None"}</div></div>`;
+    `<div class="pf-stats">
+       <div class="pf-stat"><div class="pf-k">Invested</div><div class="pf-v">₹${fmt(d.total_invested)}</div></div>
+       <div class="pf-stat"><div class="pf-k">Current value</div><div class="pf-v" id="statValue">₹${fmt(d.total_value)}</div></div>
+       <div class="pf-stat"><div class="pf-k">Total P / L</div><div class="pf-v ${plcls}" id="statPl">${d.total_pl >= 0 ? "+" : ""}₹${fmt(d.total_pl)}</div>
+         <div class="pf-sub ${plcls}" id="statPlPct">${d.total_pl_pct != null ? (d.total_pl_pct >= 0 ? "+" : "") + d.total_pl_pct + "%" : ""}</div></div>
+       <div class="pf-stat"><div class="pf-k">Holdings</div><div class="pf-v">${hs.length}</div></div>
+       <div class="pf-stat"><div class="pf-k">Exit alerts</div><div class="pf-v ${exits.length ? "dn" : ""}">${exits.length ? "⚠ " + exits.length : "None"}</div></div>
+     </div>${allocHTML}`;
   const box = $("dashHoldings");
   if (!hs.length) { box.className = ""; box.innerHTML = stateBox({ icon: "📊", title: "No holdings yet", msg: "Add a company above to track its value, allocation and fundamental health." }); return; }
   const covMap = _covMap(_dashCov);

@@ -249,11 +249,12 @@
           <div id="dashSummary" class="summary"></div>
           <div class="sec-h"><span>Add a holding</span></div>
           <form id="holdAdd" class="holdadd">
-            <div class="acwrap"><input id="hSym" placeholder="Add a stock (name or symbol)" autocomplete="off" />
-              <div id="hSymDrop" class="dropdown hidden"></div></div>
-            <input id="hQty" type="number" min="0" step="any" placeholder="Qty" />
-            <input id="hBuy" type="number" min="0" step="any" placeholder="Buy price (optional)" />
-            <button type="submit" class="btn">Add</button>
+            <label class="ha-f ha-co"><span class="ha-l">Company</span>
+              <span class="acwrap"><input id="hSym" placeholder="Search a company — name or symbol" autocomplete="off" />
+                <div id="hSymDrop" class="dropdown hidden"></div></span></label>
+            <label class="ha-f"><span class="ha-l">Quantity</span><input id="hQty" type="number" min="0" step="any" placeholder="0" /></label>
+            <label class="ha-f"><span class="ha-l">Avg buy price</span><input id="hBuy" type="number" min="0" step="any" placeholder="₹ optional" /></label>
+            <button type="submit" class="btn ha-add">Add holding</button>
           </form>
           <div class="sec-h"><span>Your holdings</span><button class="sec-link" id="dashToReports" type="button">Full performance in Reports →</button></div>
           <div id="dashHoldings" class="stocklist"></div>

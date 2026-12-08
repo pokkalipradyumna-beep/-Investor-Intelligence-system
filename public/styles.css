@@ -349,9 +349,15 @@ button{font-family:inherit}
 .stat .k{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em}
 .stat .v{font-size:22px;font-weight:800;margin-top:3px}
 .stat.alert{border-color:var(--sell);background:rgba(240,68,68,.08)}
-.holdadd{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.holdadd input{background:var(--surface);border:1px solid var(--line);color:var(--txt);padding:9px 12px;border-radius:10px;outline:none;font-size:13px}
-.holdadd #hSym{flex:1;min-width:140px} .holdadd #hQty{width:80px} .holdadd #hBuy{width:150px}
+.holdadd{display:grid;grid-template-columns:1fr 120px 170px auto;gap:14px;align-items:end;margin-bottom:18px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.ha-f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ha-l{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.03em}
+.holdadd input{width:100%;height:40px;background:var(--surface);border:1px solid var(--line);color:var(--txt);
+  padding:0 12px;border-radius:10px;outline:none;font-size:13px;font-family:inherit}
+.holdadd input:focus{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.ha-co .acwrap{display:block;flex:none;min-width:0}
+.ha-add{height:40px;white-space:nowrap}
 .holdcard{position:relative}
 .rmbtn{position:absolute;top:12px;right:12px;background:transparent;border:1px solid var(--line);
   color:var(--faint);width:26px;height:26px;border-radius:7px;cursor:pointer}
@@ -905,8 +911,8 @@ button{font-family:inherit}
   .chart-head-right{flex-wrap:wrap;gap:8px}
   .csym{font-size:18px} .cprice{font-size:18px}
   .chartcard{min-height:400px} .chart-area{min-height:320px}
-  .holdadd{flex-direction:column;align-items:stretch}
-  .holdadd input,.holdadd #hQty,.holdadd #hBuy{width:100%}
+  .holdadd{grid-template-columns:1fr 1fr;align-items:end}
+  .holdadd .ha-co,.holdadd .ha-add{grid-column:1/-1}
   .searchbox{font-size:15px;padding:12px 15px}
   .setpanel{position:fixed;top:52px;left:12px;right:12px;width:auto}
   .filters{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
@@ -1673,6 +1679,29 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .co-chartbtn{margin-top:4px}
 .co-note{font-size:11.5px;color:var(--faint);line-height:1.5}
 @media(max-width:720px){.co-ovgrid{grid-template-columns:1fr 1fr}.co-head{flex-direction:column}}
+
+/* ============================ R4 — Portfolio summary panel + allocation ============ */
+#dashSummary.summary{display:block;margin-bottom:18px}
+.pf-stats{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.pf-stat{padding:15px 18px;border-left:1px solid var(--line-soft)}
+.pf-stat:first-child{border-left:0}
+.pf-k{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim)}
+.pf-v{font-size:21px;font-weight:700;color:var(--txt);margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.pf-v.up{color:var(--buy)} .pf-v.down,.pf-v.dn{color:var(--sell)}
+.pf-sub{font-size:12px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.pf-sub.up{color:var(--buy)} .pf-sub.down{color:var(--sell)}
+.pf-alloc{background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--radius) var(--radius);
+  padding:14px 18px;margin-top:-1px}
+.pf-alloc-k{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim);margin-bottom:9px}
+.pf-alloc-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--surface2)}
+.pf-alloc-bar i{display:block;height:100%}
+.pf-alloc-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:11px;font-size:12px;color:var(--dim)}
+.pf-lg{display:inline-flex;align-items:center;gap:6px}
+.pf-dot{width:9px;height:9px;border-radius:3px;flex:none}
+.pf-lg b{color:var(--txt);font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.pf-stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.pf-stats{grid-template-columns:1fr 1fr}}
 
 /* ============================ B6 — monitor tables (Watchlist + Portfolio) ========== */
 .mon-wrap{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
