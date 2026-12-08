@@ -11,6 +11,7 @@ function getSettings() {
   catch (e) { return { defaultTf: "W", autoScan: true }; }
 }
 function saveSettings(s) { try { localStorage.setItem("settings", JSON.stringify(s)); } catch (e) {} }
+function applyDisplayPrefs() { try { document.body.classList.toggle("dense", getSettings().density === "compact"); } catch (e) {} }
 function getWatch() { try { return JSON.parse(localStorage.getItem("watch") || "[]"); } catch (e) { return []; } }
 function saveWatch(a) { try { localStorage.setItem("watch", JSON.stringify(a)); } catch (e) {} }
 function isWatched(t) { return getWatch().some((w) => w.t === t); }
@@ -3643,62 +3644,164 @@ function buildSetPanel() {
 /* ---------- Settings PAGE (Phase R6) — consolidates chart defaults, indicator
    profiles, the trading journal and data/backup. Reuses the same handlers; no
    setting or profile is reset (all keys stay in localStorage as-is). ---------- */
+function _settingsFreshHTML(cov) {
+  if (!cov) return '<div class="set-fresh-warn">⚠ Couldn\'t reach the data-status service — showing no freshness info rather than a stale guess.</div>';
+  const asOf = cov.fundamentals_as_of || "—";
+  const gen = cov.generated_at ? _agoShort(cov.generated_at) : "—";
+  const stale = !!cov.fundamentals_stale;
+  const covPct = cov.coverage_pct != null ? cov.coverage_pct + "%" : "—";
+  const c = cov.counts || {};
+  return `<div class="set-fresh-grid">
+      <div class="sf2"><span class="sf2-k">Fundamentals source date</span><span class="sf2-v">${esc(asOf)}${stale ? ' <span class="rt-stale">may be stale</span>' : ""}</span></div>
+      <div class="sf2"><span class="sf2-k">Last coverage scan</span><span class="sf2-v">${esc(gen)}</span></div>
+      <div class="sf2"><span class="sf2-k">Price data</span><span class="sf2-v">Yahoo · delayed ~15 min</span></div>
+      <div class="sf2"><span class="sf2-k">Price coverage</span><span class="sf2-v">${esc(covPct)} of universe</span></div>
+      <div class="sf2"><span class="sf2-k">Fundamental coverage</span><span class="sf2-v">${c.complete != null ? c.complete : "—"} complete · ${c.partial != null ? c.partial : "—"} partial · ${c.missing != null ? c.missing : "—"} awaiting</span></div>
+      <div class="sf2"><span class="sf2-k">Data source</span><span class="sf2-v">Curated filings (screener.in consolidated) + Yahoo supplementary</span></div>
+    </div>`;
+}
+async function _loadSettingsFreshness() {
+  const box = $("setFreshness"); if (!box) return;
+  try { const c = _dashCov || await (await fetch("/api/system/research/coverage")).json(); _dashCov = c; box.innerHTML = _settingsFreshHTML(c); }
+  catch (e) { box.innerHTML = _settingsFreshHTML(null); }
+}
 function renderSettingsPage() {
   const body = $("settingsBody");
   if (!body) return;
   const s = getSettings();
+  const user = (typeof window !== "undefined" && window.investorUser) || {};
+  const prof = (typeof window !== "undefined" && window.investorProfile) || {};
+  const name = prof.full_name || "—";
+  const email = user.email || "—";
+  const lastSignIn = user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : "—";
   const autoJ = s.autoJournal !== false;
+  const density = s.density === "compact" ? "compact" : "standard";
+  const defPage = s.defaultPage || "home";
+  const nt = s.notify || {};
+  const nv = (k, def) => (nt[k] != null ? nt[k] : def);
+  const notifyRow = (k, label, on) => `<div class="setrow"><label class="tgl"><span class="setlbl" style="margin:0">${label}</span><input type="checkbox" data-notify="${k}"${on ? " checked" : ""}></label></div>`;
   const profOpts = (typeof INDSTORE !== "undefined" && INDSTORE.order ? INDSTORE.order : [])
     .map((id) => { const p = INDSTORE.profiles[id]; return p ? `<option value="${id}"${id === INDSTORE.active ? " selected" : ""}>${_esc(p.name)}${p.builtin ? "" : " ✎"}</option>` : ""; }).join("");
   body.innerHTML = `
-    <div class="sec-h"><span>Chart &amp; display</span></div>
-    <div class="set-card">
-      <div class="setrow"><span class="setlbl">Default chart timeframe</span>
-        <div class="seg" id="setTf">
-          <button data-tf="D"${s.defaultTf === "D" ? ' class="active"' : ""}>Daily</button>
-          <button data-tf="W"${s.defaultTf === "W" ? ' class="active"' : ""}>Weekly</button>
-          <button data-tf="M"${s.defaultTf === "M" ? ' class="active"' : ""}>Monthly</button></div>
-        <div class="sethint">Signals stay weekly 9/21 &amp; 21/50 — this only sets the chart view.</div></div>
-      <div class="setrow"><label class="tgl"><span class="setlbl" style="margin:0">Auto-scan on Markets</span>
-        <input type="checkbox" id="setAuto"${s.autoScan ? " checked" : ""}></label>
-        <div class="sethint">Off = Markets opens instantly; tap Refresh for the live scan.</div></div></div>
+    <div class="set-group"><div class="set-gh">Account</div>
+      <div class="set-card">
+        <div class="set-field"><span class="sf-k">Full name</span><span class="sf-v">${esc(name)}</span></div>
+        <div class="set-field"><span class="sf-k">Email</span><span class="sf-v">${esc(email)}</span></div>
+        <div class="set-actions">
+          <button class="btn sm" id="setManageAcct">Manage account</button>
+          <button class="btn sm ghost" id="setPwReset">Send password reset</button>
+          <button class="btn sm ghost" id="setSignout">Sign out</button></div>
+        <div class="sethint">Change your name, password or delete your account in the account panel. A reset link is emailed to ${esc(email)}.</div></div></div>
 
-    <div class="sec-h"><span>Indicators</span></div>
-    <div class="set-card">
-      <div class="setrow"><span class="setlbl">Active indicator profile</span>
-        <div class="setbtns"><select id="setProf" class="fsel">${profOpts}</select><button class="btn sm ghost" id="setProfReset">Reset to defaults</button></div>
-        <div class="sethint">Full indicator management (all 21 indicators, parameters, and custom profiles) is on any chart via <b>ƒ Indicators</b>. Overlays never change your BUY/SELL signals.</div></div></div>
+    <div class="set-group"><div class="set-gh">Display</div>
+      <div class="set-card">
+        <div class="setrow"><span class="setlbl">Theme</span><span class="set-pillinfo">Light · research-optimised</span>
+          <div class="sethint">A single institutional light theme keeps financial data consistent and legible.</div></div>
+        <div class="setrow"><span class="setlbl">Table density</span>
+          <div class="seg" id="setDensity"><button data-d="standard"${density === "standard" ? ' class="active"' : ""}>Standard</button><button data-d="compact"${density === "compact" ? ' class="active"' : ""}>Compact</button></div>
+          <div class="sethint">Compact fits more rows per screen across all tables.</div></div>
+        <div class="setrow"><span class="setlbl">Default landing page</span>
+          <select id="setDefPage" class="fsel">
+            <option value="home"${defPage === "home" ? " selected" : ""}>Dashboard</option>
+            <option value="screeners"${defPage === "screeners" ? " selected" : ""}>Stock Screener</option>
+            <option value="markets"${defPage === "markets" ? " selected" : ""}>Markets</option>
+            <option value="watchlist"${defPage === "watchlist" ? " selected" : ""}>Watchlist</option>
+            <option value="dashboard"${defPage === "dashboard" ? " selected" : ""}>Portfolio</option></select>
+          <div class="sethint">The page shown when you open TradeResearch.</div></div>
+        <div class="set-field"><span class="sf-k">Currency &amp; numbers</span><span class="sf-v">₹ INR · Indian grouping (lakh / crore)</span></div></div></div>
 
-    <div class="sec-h"><span>Trading journal</span></div>
-    <div class="set-card">
-      <div class="setrow"><label class="tgl"><span class="setlbl" style="margin:0">Auto-log trades to the journal</span>
-        <input type="checkbox" id="setAutoJ"${autoJ ? " checked" : ""}></label>
-        <div class="sethint">On = a journal entry opens when you add a holding and closes when you remove it. Off = log trades manually only.</div></div></div>
+    <div class="set-group"><div class="set-gh">Data preferences</div>
+      <div class="set-card">
+        <div class="setrow"><label class="tgl"><span class="setlbl" style="margin:0">Auto-refresh market data on open</span><input type="checkbox" id="setAuto"${s.autoScan ? " checked" : ""}></label>
+          <div class="sethint">On = the Markets scan runs automatically on open. Off = opens instantly; refresh on demand.</div></div>
+        <div id="setFreshness" class="set-fresh"><div class="scanhint"><span class="spinner"></span>Checking data status…</div></div>
+        <div class="set-actions">
+          <button class="btn sm" id="setRefreshPrices">↻ Refresh market data</button>
+          <button class="btn sm ghost" id="setRefreshFund">↻ Refresh fundamental coverage</button>
+          <button class="btn sm ghost" id="setHealth">⚡ Check data feed</button>
+          <span id="setHealthOut" class="sethint" style="margin:0"></span></div>
+        <div class="sethint">Prices are delayed ~15 min (Yahoo). Fundamentals come from curated filings and refresh when new verified results are published — not on every page open. A failed refresh keeps the last validated data and warns you.</div></div></div>
 
-    <div class="sec-h"><span>Data &amp; backup</span><button class="sec-link" id="setCoverage">Data coverage &amp; quality →</button></div>
-    <div class="set-card">
-      <div class="setrow">
-        <div class="setbtns">
-          <button class="btn sm" id="setExport">↓ Export backup</button>
-          <button class="btn sm ghost" id="setImport">↑ Restore</button>
-          <input type="file" id="setImportFile" accept="application/json,.json" hidden></div>
-        <div class="sethint">Your holdings, watchlist, alerts, journal, indicator profiles &amp; settings live only in this browser. Export a JSON backup (also how you move data to another device). Restore replaces current data.</div>
-        <div class="setbtns" style="margin-top:10px"><button class="btn sm ghost" id="setHealth">⚡ Check data feed</button><span id="setHealthOut" class="sethint" style="margin:0"></span></div></div></div>`;
+    <div class="set-group"><div class="set-gh">Notifications</div>
+      <div class="set-card">
+        ${notifyRow("watch", "Watchlist price alerts", nv("watch", true))}
+        ${notifyRow("results", "New financial results", nv("results", true))}
+        ${notifyRow("disclosures", "Important company disclosures", nv("disclosures", true))}
+        ${notifyRow("portfolio", "Portfolio exit signals", nv("portfolio", true))}
+        <div class="sethint">In-app notifications appear via the bell and on the relevant pages. Email alerts are not sent.</div></div></div>
+
+    <div class="set-group"><div class="set-gh">Privacy &amp; security</div>
+      <div class="set-card">
+        <div class="set-field"><span class="sf-k">Signed in as</span><span class="sf-v">${esc(email)}</span></div>
+        <div class="set-field"><span class="sf-k">Last sign-in</span><span class="sf-v">${esc(lastSignIn)}</span></div>
+        <div class="set-field"><span class="sf-k">Data isolation</span><span class="sf-v">Your watchlist, portfolio &amp; settings are private to your account (Supabase row-level security).</span></div>
+        <div class="set-actions">
+          <button class="btn sm" id="setExport">↓ Export my data</button>
+          <button class="btn sm ghost" id="setImport">↑ Restore backup</button>
+          <input type="file" id="setImportFile" accept="application/json,.json" hidden>
+          <button class="btn sm ghost" id="setManageAcct2">Account &amp; security</button></div>
+        <div class="sethint">Export a JSON backup of your holdings, watchlist, alerts &amp; settings. Account deletion is in the account panel.</div></div></div>
+
+    <details class="set-adv"><summary>Chart &amp; analysis tools (advanced)</summary>
+      <div class="set-card">
+        <div class="setrow"><span class="setlbl">Default chart timeframe</span>
+          <div class="seg" id="setTf"><button data-tf="D"${s.defaultTf === "D" ? ' class="active"' : ""}>Daily</button><button data-tf="W"${s.defaultTf === "W" ? ' class="active"' : ""}>Weekly</button><button data-tf="M"${s.defaultTf === "M" ? ' class="active"' : ""}>Monthly</button></div>
+          <div class="sethint">Signals stay weekly 9/21 &amp; 21/50 — this only sets the chart view.</div></div>
+        <div class="setrow"><span class="setlbl">Active indicator profile</span>
+          <div class="setbtns"><select id="setProf" class="fsel">${profOpts}</select><button class="btn sm ghost" id="setProfReset">Reset</button></div>
+          <div class="sethint">Full indicator management is on any chart via <b>ƒ Indicators</b>. Overlays never change BUY/SELL signals.</div></div>
+        <div class="setrow"><label class="tgl"><span class="setlbl" style="margin:0">Auto-log trades to the journal</span><input type="checkbox" id="setAutoJ"${autoJ ? " checked" : ""}></label>
+          <div class="sethint">On = a journal entry opens when you add a holding and closes when you remove it.</div></div>
+        <div class="setrow"><button class="sec-link" id="setCoverage" type="button">Full data coverage &amp; quality →</button></div></div></details>`;
+
+  // Account
+  const openAcct = () => { const pb = document.getElementById("profileBtn"); if (pb) pb.click(); };
+  $("setManageAcct").addEventListener("click", openAcct);
+  const m2 = $("setManageAcct2"); if (m2) m2.addEventListener("click", openAcct);
+  $("setPwReset").addEventListener("click", async () => {
+    if (!email || email === "—" || !window.sb) { showToast("Sign in to reset your password", "warn"); return; }
+    try { await window.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin }); showToast("Password reset link sent to " + email, "ok"); }
+    catch (e) { showToast("Couldn't send reset email", "err"); }
+  });
+  $("setSignout").addEventListener("click", async () => { if (window.sb) { try { await window.sb.auth.signOut(); } catch (e) {} } });
+  // Display
+  body.querySelectorAll("#setDensity button").forEach((b) => b.addEventListener("click", () => {
+    const ns = getSettings(); ns.density = b.dataset.d; saveSettings(ns);
+    body.querySelectorAll("#setDensity button").forEach((x) => x.classList.toggle("active", x === b));
+    applyDisplayPrefs();
+  }));
+  $("setDefPage").addEventListener("change", (e) => { const ns = getSettings(); ns.defaultPage = e.target.value; saveSettings(ns); showToast("Default page saved", "ok"); });
+  // Data preferences
+  $("setAuto").addEventListener("change", (e) => { const ns = getSettings(); ns.autoScan = e.target.checked; saveSettings(ns); });
+  _loadSettingsFreshness();
+  $("setRefreshPrices").addEventListener("click", (e) => withBtnLoading(e.currentTarget, "Refreshing…", async () => {
+    try { _dashScan = null; await loadMarket(); if (typeof loadSuggestions === "function") await loadSuggestions(); showToast("Market data refreshed", "ok"); }
+    catch (err) { showToast("Refresh failed — kept the last good data", "err"); }
+  }));
+  $("setRefreshFund").addEventListener("click", (e) => withBtnLoading(e.currentTarget, "Refreshing…", async () => {
+    try { _dashCov = null; await _loadSettingsFreshness(); showToast("Fundamental coverage refreshed", "ok"); }
+    catch (err) { showToast("Refresh failed — kept the last good data", "err"); }
+  }));
+  $("setHealth").addEventListener("click", checkDataFeed);
+  // Notifications
+  body.querySelectorAll("[data-notify]").forEach((cb) => cb.addEventListener("change", (e) => {
+    const ns = getSettings(); ns.notify = ns.notify || {}; ns.notify[cb.dataset.notify] = e.target.checked; saveSettings(ns);
+  }));
+  // Privacy & security
+  $("setExport").addEventListener("click", exportBackup);
+  const impBtn = $("setImport"), impFile = $("setImportFile");
+  impBtn.addEventListener("click", () => impFile.click());
+  impFile.addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; if (f) importBackupFile(f); e.target.value = ""; });
+  // Advanced (preserved chart tools)
   body.querySelectorAll("#setTf button").forEach((b) =>
     b.addEventListener("click", () => {
       const ns = getSettings(); ns.defaultTf = b.dataset.tf; saveSettings(ns);
       body.querySelectorAll("#setTf button").forEach((x) => x.classList.toggle("active", x === b));
       currentTf = b.dataset.tf; if (currentSym) loadStock(currentSym, currentTf);
     }));
-  $("setAuto").addEventListener("change", (e) => { const ns = getSettings(); ns.autoScan = e.target.checked; saveSettings(ns); });
-  $("setAutoJ").addEventListener("change", (e) => { const ns = getSettings(); ns.autoJournal = e.target.checked; saveSettings(ns); showToast(e.target.checked ? "Auto-journal on" : "Auto-journal off", "ok"); });
-  const prof = $("setProf"); if (prof) prof.addEventListener("change", () => { if (typeof switchProfile === "function") switchProfile(prof.value); });
+  const profSel = $("setProf"); if (profSel) profSel.addEventListener("change", () => { if (typeof switchProfile === "function") switchProfile(profSel.value); });
   const pr = $("setProfReset"); if (pr) pr.addEventListener("click", () => { if (typeof resetProfile === "function") { resetProfile(); renderSettingsPage(); } });
-  $("setExport").addEventListener("click", exportBackup);
-  const impBtn = $("setImport"), impFile = $("setImportFile");
-  impBtn.addEventListener("click", () => impFile.click());
-  impFile.addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; if (f) importBackupFile(f); e.target.value = ""; });
-  $("setHealth").addEventListener("click", checkDataFeed);
+  const aj = $("setAutoJ"); if (aj) aj.addEventListener("change", (e) => { const ns = getSettings(); ns.autoJournal = e.target.checked; saveSettings(ns); showToast(e.target.checked ? "Auto-journal on" : "Auto-journal off", "ok"); });
   const cov = $("setCoverage"); if (cov) cov.addEventListener("click", () => showPage("coverage"));
 }
 
@@ -5398,4 +5501,5 @@ loadMarket();
 setInterval(loadMarket, 60000);
 setInterval(tickLive, 1000);
 startPolling();
-showPage("home");
+applyDisplayPrefs();
+(() => { const dp = getSettings().defaultPage; const valid = ["home", "screeners", "markets", "watchlist", "dashboard"]; showPage(valid.indexOf(dp) >= 0 ? dp : "home"); })();
