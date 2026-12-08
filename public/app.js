@@ -3300,7 +3300,17 @@ function dqCell(cov) {
   const map = { complete: ["pass", "Complete"], partial: ["part", "Partial"], missing: ["none", "Awaiting"] };
   const [cls, lbl] = map[cov.status] || ["none", cov.status || "—"];
   const src = cov.source === "curated" ? "curated / filing" : cov.source === "yahoo" ? "supplementary" : (cov.source || "");
-  return `<span class="qpill ${cls}">${lbl}</span>${src ? `<div class="qsub">${src}</div>` : ""}`;
+  const pct = (cov.applicable ? Math.round(100 * (cov.points || 0) / cov.applicable) : null);
+  const sub = [src, pct == null ? "" : pct + "% complete"].filter(Boolean).join(" · ");
+  return `<span class="qpill ${cls}">${lbl}</span>${sub ? `<div class="qsub">${sub}</div>` : ""}`;
+}
+function valPill(scan) {
+  if (!scan || scan.action === "ERROR") return '<span class="mon-dash">—</span>';
+  const v = (scan.valuation || "").toUpperCase();
+  if (!v) return '<span class="mon-dash">—</span>';
+  const map = { CHEAP: ["pass", "Cheap"], FAIR: ["part", "Fair"], EXPENSIVE: ["fail", "Expensive"], RICH: ["fail", "Rich"] };
+  const [cls, lbl] = map[v] || ["none", v.charAt(0) + v.slice(1).toLowerCase()];
+  return `<span class="qpill ${cls}">${lbl}</span>`;
 }
 
 async function loadWatchlist(quiet) {
@@ -3308,7 +3318,18 @@ async function loadWatchlist(quiet) {
   const box = $("watchCards");
   if (!box) return;
   box.className = "";
-  if (!w.length) { box.innerHTML = stateBox({ icon: "★", title: "No watchlist yet", msg: "Star a company from its research page or any chart to monitor it here." }); return; }
+  if (!w.length) {
+    box.innerHTML = `<div class="wl-empty">
+      <div class="wl-empty-ic">★</div>
+      <div class="wl-empty-t">Your watchlist is empty</div>
+      <div class="wl-empty-s">Track companies you're researching — monitor price, fundamental quality, valuation and data completeness in one place. Add a company from the Screener, from any research report, or by searching above.</div>
+      <div class="wl-empty-actions">
+        <button class="btn" data-page="screeners" type="button">Browse the Screener</button>
+        <button class="btn ghost" data-page="research" type="button">Research a company</button>
+      </div></div>`;
+    box.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
+    return;
+  }
   if (!quiet || !box.querySelector(".mon-wrap")) box.innerHTML = `<div class="scanhint"><span class="spinner"></span>Loading your watchlist…</div>`;
   const syms = w.map((x) => x.t);
   const scanBy = {}, qBy = {}; let covMap = {};
@@ -3331,26 +3352,31 @@ async function loadWatchlist(quiet) {
     const scan = scanBy[base];
     return { t: x.t, base, name: (scan && scan.name) || x.n || base, scan, q: qBy[base], cov: covMap[base], asOf };
   });
+  const stale = !!(_dashCov && _dashCov.fundamentals_stale);
   box.innerHTML = `<div class="mon-wrap"><table class="mon-table"><thead><tr>
-    <th>Company</th><th class="num">Price</th><th class="num">Daily</th>
-    <th>Fundamental quality</th><th>Latest financials</th><th>Data quality</th><th></th></tr></thead>
-    <tbody>${rows.map(watchRow).join("")}</tbody></table>
-    <div class="mon-foot">Prices delayed ~15 min (Yahoo). Fundamentals as of ${asOf}. Research &amp; education — not investment advice.</div></div>`;
+    <th>Company</th><th>Symbol</th><th class="num">Price</th><th class="num">Daily</th>
+    <th>Fundamental quality</th><th>Valuation</th><th>Latest period</th><th>Data completeness</th><th></th></tr></thead>
+    <tbody>${rows.map((r) => watchRow(r, stale)).join("")}</tbody></table>
+    <div class="mon-foot">Prices delayed ~15 min (Yahoo). Fundamentals as of ${asOf}${stale ? " · may be stale" : ""}. Valuation &amp; quality are the engine's assessment, not advice.</div></div>`;
   wireWatchTable(box);
   setLive();
 }
-function watchRow(r) {
+function watchRow(r, stale) {
   const price = (r.q && r.q.price != null) ? r.q.price : (r.scan && r.scan.price != null ? r.scan.price : null);
   let chg = null;
   if (r.q && r.q.price != null && r.q.prev_close) chg = (r.q.price / r.q.prev_close - 1) * 100;
   const chgCls = chg == null ? "mon-dash" : chg >= 0 ? "up" : "down";
   const chgTxt = chg == null ? "—" : (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%";
+  const gov = r.cov && r.cov.governance ? ' <span class="qflag" title="Governance flag">⚠</span>' : "";
+  const period = r.cov ? `${r.asOf}${stale ? '<div class="qsub">may be stale</div>' : ""}` : '<span class="mon-dash">—</span>';
   return `<tr data-co="${r.base}">
-    <td><div class="mon-co"><span class="mon-con">${_cleanName(r.name)}</span><span class="mon-cosym">${r.base}</span></div></td>
+    <td><div class="mon-co"><span class="mon-con">${_cleanName(r.name)}</span></div></td>
+    <td class="mon-cosym">${r.base}</td>
     <td class="num">${price != null ? "₹" + fmt(price) : '<span class="mon-dash">—</span>'}</td>
     <td class="num mon-chg ${chgCls}">${chgTxt}</td>
-    <td>${fqPill(r.scan)}</td>
-    <td class="mon-src">${r.cov ? r.asOf : '<span class="mon-dash">—</span>'}</td>
+    <td>${fqPill(r.scan)}${gov}</td>
+    <td>${valPill(r.scan)}</td>
+    <td class="mon-src">${period}</td>
     <td>${dqCell(r.cov)}</td>
     <td class="num"><button class="mon-rm" data-rm="${r.t}" title="Remove ${_cleanName(r.name)} from watchlist" aria-label="Remove">✕</button></td>
   </tr>`;

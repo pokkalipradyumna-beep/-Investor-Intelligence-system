@@ -1762,3 +1762,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .statrow.compact .statcard{padding:10px 12px;min-width:0}
 .statrow.compact .st-v{font-size:19px}
 .statrow.compact .st-l{font-size:10.5px}
+
+/* ===================== R5 — Watchlist empty state + flags ===================== */
+.wl-empty{max-width:560px;margin:40px auto;text-align:center;padding:36px 28px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.wl-empty-ic{width:52px;height:52px;margin:0 auto 16px;display:grid;place-items:center;font-size:24px;color:var(--accent);
+  background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.22);border-radius:14px}
+.wl-empty-t{font-size:18px;font-weight:700;color:var(--txt)}
+.wl-empty-s{font-size:13.5px;color:var(--dim);line-height:1.6;margin:10px auto 22px;max-width:440px}
+.wl-empty-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.qflag{color:var(--warn);font-size:12px;margin-left:4px}
