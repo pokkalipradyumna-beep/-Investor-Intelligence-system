@@ -35,8 +35,11 @@ On `fin_statements` as separate columns, matching `model.Provenance`:
 - **Multi-provider same period:** `fin_statements` uniqueness includes `provider`, so the same
   (company, period) from two providers coexists.
 - **Restatements:** a materially different value for an existing (company, period, basis) is a
-  **new row** with `restated_of` set — never an in-place overwrite. Uniqueness includes
-  `coalesce(restated_of::text,'')` so an original and its restatement can both persist.
+  **new row** with `restated_of` set — never an in-place overwrite. Uniqueness is enforced by a
+  **unique expression index** (`fin_statements_identity_uidx`) over
+  `coalesce(restated_of::text,'')` so an original and its restatement can both persist. (An
+  expression cannot live in a table `UNIQUE`/`PRIMARY KEY` constraint in Postgres — it must be an
+  index; corrected 2026-12-08.)
 - **Units & currency:** stored on `fin_statements` (`unit`,`currency`) and per line item.
 - **Annual vs quarterly / standalone vs consolidated:** first-class on `fin_periods`.
 
