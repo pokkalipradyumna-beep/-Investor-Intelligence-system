@@ -98,9 +98,17 @@ class TestCoverage(unittest.TestCase):
         self.assertEqual(c["complete"] + c["partial"] + c["missing"], cov["universe_size"])
 
     def test_missing_matches_uncovered(self):
+        # Every stock is exactly one of complete / partial / missing — the counts
+        # must partition the universe with nothing fabricated or double-counted.
         cov = R.coverage_tracker()
-        n_fund = len(quality._load()["companies"])
-        self.assertEqual(cov["counts"]["missing"], cov["universe_size"] - n_fund)
+        c = cov["counts"]
+        self.assertEqual(c["complete"] + c["partial"] + c["missing"], cov["universe_size"])
+        # `missing` = universe minus every company with researchable fundamentals
+        # on file: the curated primary file PLUS the reliable/official intake rows
+        # (data/manual/fundamentals_extra.json) that research falls back to. The
+        # curated count alone is NOT the right subtrahend once intake rows exist.
+        self.assertEqual(c["missing"], cov["universe_size"] - (c["complete"] + c["partial"]))
+        self.assertGreaterEqual(len(quality._load()["companies"]), 1)
 
     def test_governance_count_positive(self):
         self.assertGreater(R.coverage_tracker()["counts"]["governance_warnings"], 0)

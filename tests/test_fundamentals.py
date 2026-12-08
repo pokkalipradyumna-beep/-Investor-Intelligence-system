@@ -71,5 +71,55 @@ class FundamentalRules(unittest.TestCase):
         self.assertEqual(s["with_fundamentals_on_file"], 1)
 
 
+class SectorModelApplicability(unittest.TestCase):
+    """PART 4 — industry-specific models must judge each sector on its own
+    metrics and must NOT penalise a company for a metric that does not apply to
+    its business. A non-applicable metric is never counted as a failed gate."""
+
+    def test_nbfc_has_no_debt_equity_gate(self):
+        # Leverage is an NBFC's raw material: a high D/E must not be a failure.
+        self.assertNotIn("de", fd.SECTOR_MODELS["nbfc"])
+        rec = {"type": "nbfc", "roe": 18, "gnpa": 2, "nnpa": 0.8, "nim": 4,
+               "car": 20, "aum_cr": 50000, "pe": 20, "pb": 3, "promoter": 60,
+               "de": 6.5}  # would fail a <=1.0 D/E gate if (wrongly) applied
+        r = fd.analyse_stock("NBF.NS", rec, "2026-11-19", TODAY)
+        self.assertFalse(r["metrics"]["de"]["applies"])
+        self.assertNotIn("de", r["negative_factors"] + [k for k in r["metrics"] if False])
+        self.assertIn("not applicable", (r["metrics"]["de"]["note"] or "").lower())
+        self.assertEqual(r["sector_model"], "nbfc")
+
+    def test_insurance_scored_on_insurer_metrics_not_de_or_evebitda(self):
+        model = fd.SECTOR_MODELS["insurance"]
+        self.assertIn("solvency_ratio", model)
+        self.assertIn("combined_ratio", model)
+        self.assertNotIn("de", model)
+        self.assertNotIn("ev_ebitda", model)
+
+    def test_newage_not_penalised_for_roe_roce(self):
+        # Pre-profit new-age names: ROE/ROCE/D-E are not yet meaningful gates.
+        model = fd.SECTOR_MODELS["newage"]
+        for k in ("roe", "roce", "de"):
+            self.assertNotIn(k, model)
+
+    def test_reported_but_inapplicable_metric_is_flagged_and_unscored(self):
+        # A bank that happens to report D/E: it must be marked not-applicable and
+        # excluded from scoring, never counted as a pass or a fail.
+        rec = {"type": "bank", "roe": 17, "gnpa": 2, "nnpa": 0.7, "nim": 3.5,
+               "deposit_growth": 12, "pb": 2, "car": 16, "promoter": 55,
+               "de": 8.0, "roce": 5}  # D/E and ROCE are non-bank metrics
+        r = fd.analyse_stock("BNK.NS", rec, "2026-11-19", TODAY)
+        self.assertFalse(r["metrics"]["de"]["applies"])
+        self.assertFalse(r["metrics"]["roce"]["applies"])
+        # the reported-but-inapplicable value is preserved (not nulled) and noted
+        self.assertEqual(r["metrics"]["de"]["value"], 8.0)
+        self.assertIn("not applicable", (r["metrics"]["de"]["note"] or "").lower())
+
+    def test_every_sector_model_only_references_known_metrics(self):
+        # Guard against a typo adding an unknown metric key to a sector model.
+        for sector, keys in fd.SECTOR_MODELS.items():
+            for k in keys:
+                self.assertIn(k, fd.METRICS, "%s references unknown metric %s" % (sector, k))
+
+
 if __name__ == "__main__":
     unittest.main()
