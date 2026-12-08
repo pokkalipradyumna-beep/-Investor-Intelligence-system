@@ -3228,30 +3228,96 @@ function watchErrCard(x) {
       <div class="sc-id"><div class="sc-name">${x.name}</div><div class="sc-tkr">${x.symbol} · unavailable on the feed</div></div>
       <button class="cardstar on" data-star="${x.symbol}" data-sn="${(x.name || "").replace(/"/g, "&quot;")}" title="Remove from watchlist" style="margin-left:auto">★</button></div></div>`;
 }
+/* ---- shared fundamental-coverage helpers (B6: Watchlist + Portfolio) ----
+   Fundamental quality and data quality are kept separate from price action.
+   Missing data is shown as such — never zero-filled, never treated as passing. */
+function _covMap(cov) {
+  const m = {};
+  if (cov && cov.rows) cov.rows.forEach((r) => { m[_cleanName(r.symbol).toUpperCase()] = r; });
+  return m;
+}
+function fqPill(scan) {
+  if (!scan || scan.action === "ERROR") return '<span class="qpill none">No data</span>';
+  const s = (scan.quality_status || "").toUpperCase();
+  const q = (scan.quality || "").toUpperCase();
+  const g = scan.quality_gates, t = scan.quality_total;
+  const sub = (g != null && t != null) ? `<div class="qsub">${g}/${t} checks</div>` : "";
+  if (s.includes("PASS") || q === "PASS") return `<span class="qpill pass">Pass</span>${sub}`;
+  if (s.includes("FAIL") || q === "FAIL") return `<span class="qpill fail">Fail</span>${sub}`;
+  if (s || q) return `<span class="qpill part">${q === "NEAR" ? "Near pass" : "Partial"}</span>${sub}`;
+  return `<span class="qpill none">—</span>${sub}`;
+}
+function dqCell(cov) {
+  if (!cov) return '<span class="mon-dash">—</span>';
+  const map = { complete: ["pass", "Complete"], partial: ["part", "Partial"], missing: ["none", "Awaiting"] };
+  const [cls, lbl] = map[cov.status] || ["none", cov.status || "—"];
+  const src = cov.source === "curated" ? "curated / filing" : cov.source === "yahoo" ? "supplementary" : (cov.source || "");
+  return `<span class="qpill ${cls}">${lbl}</span>${src ? `<div class="qsub">${src}</div>` : ""}`;
+}
+
 async function loadWatchlist(quiet) {
   const w = getWatch();
   const box = $("watchCards");
   if (!box) return;
-  box.className = "stocklist";
-  if (!w.length) { box.innerHTML = stateBox({ icon: "★", title: "No watchlist yet", msg: "Star a stock from Home or any chart to track it here." }); return; }
-  if (!quiet || !box.querySelector(".stockcard")) box.innerHTML = skelCards(Math.min(w.length, 6));
-  let rows;
+  box.className = "";
+  if (!w.length) { box.innerHTML = stateBox({ icon: "★", title: "No watchlist yet", msg: "Star a company from its research page or any chart to monitor it here." }); return; }
+  if (!quiet || !box.querySelector(".mon-wrap")) box.innerHTML = `<div class="scanhint"><span class="spinner"></span>Loading your watchlist…</div>`;
+  const syms = w.map((x) => x.t);
+  const scanBy = {}, qBy = {}; let covMap = {};
   try {
-    const d = await (await fetch("/api/scan?symbols=" + encodeURIComponent(w.map((x) => x.t).join(",")))).json();
-    const byT = {}; (d.results || []).forEach((r) => { byT[r.symbol] = r; });
-    rows = w.map((x) => {
-      const r = byT[x.t];
-      if (!r || r.action === "ERROR") return { symbol: x.t, name: x.n, _err: true };
-      if ((!r.name || r.name === x.t) && x.n) r.name = x.n;
-      return r;
-    });
+    const [scanR, quoteR, covR] = await Promise.allSettled([
+      fetch("/api/scan?symbols=" + encodeURIComponent(syms.join(","))).then((r) => r.json()),
+      fetch("/api/quote?symbols=" + encodeURIComponent(syms.join(","))).then((r) => r.json()),
+      (_dashCov ? Promise.resolve(_dashCov) : fetch("/api/system/research/coverage").then((r) => r.json())),
+    ]);
+    if (scanR.status === "fulfilled") (scanR.value.results || []).forEach((r) => { scanBy[_cleanName(r.symbol).toUpperCase()] = r; });
+    if (quoteR.status === "fulfilled") Object.entries(quoteR.value.quotes || {}).forEach(([k, v]) => { qBy[_cleanName(k).toUpperCase()] = v; });
+    if (covR.status === "fulfilled") { _dashCov = covR.value; covMap = _covMap(covR.value); }
   } catch (e) {
     renderState(box, { icon: "📡", title: "Couldn't load watchlist", msg: "Check your connection and try again.", retry: true }, loadWatchlist);
     return;
   }
-  box.innerHTML = rows.map((x) => (x._err ? watchErrCard(x) : cardHTML(x))).join("");
-  wireStockCards(box);
+  const asOf = (_dashCov && _dashCov.fundamentals_as_of) || "—";
+  const rows = w.map((x) => {
+    const base = _cleanName(x.t).toUpperCase();
+    const scan = scanBy[base];
+    return { t: x.t, base, name: (scan && scan.name) || x.n || base, scan, q: qBy[base], cov: covMap[base], asOf };
+  });
+  box.innerHTML = `<div class="mon-wrap"><table class="mon-table"><thead><tr>
+    <th>Company</th><th class="num">Price</th><th class="num">Daily</th>
+    <th>Fundamental quality</th><th>Latest financials</th><th>Data quality</th><th></th></tr></thead>
+    <tbody>${rows.map(watchRow).join("")}</tbody></table>
+    <div class="mon-foot">Prices delayed ~15 min (Yahoo). Fundamentals as of ${asOf}. Research &amp; education — not investment advice.</div></div>`;
+  wireWatchTable(box);
   setLive();
+}
+function watchRow(r) {
+  const price = (r.q && r.q.price != null) ? r.q.price : (r.scan && r.scan.price != null ? r.scan.price : null);
+  let chg = null;
+  if (r.q && r.q.price != null && r.q.prev_close) chg = (r.q.price / r.q.prev_close - 1) * 100;
+  const chgCls = chg == null ? "mon-dash" : chg >= 0 ? "up" : "down";
+  const chgTxt = chg == null ? "—" : (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%";
+  return `<tr data-co="${r.base}">
+    <td><div class="mon-co"><span class="mon-con">${_cleanName(r.name)}</span><span class="mon-cosym">${r.base}</span></div></td>
+    <td class="num">${price != null ? "₹" + fmt(price) : '<span class="mon-dash">—</span>'}</td>
+    <td class="num mon-chg ${chgCls}">${chgTxt}</td>
+    <td>${fqPill(r.scan)}</td>
+    <td class="mon-src">${r.cov ? r.asOf : '<span class="mon-dash">—</span>'}</td>
+    <td>${dqCell(r.cov)}</td>
+    <td class="num"><button class="mon-rm" data-rm="${r.t}" title="Remove ${_cleanName(r.name)} from watchlist" aria-label="Remove">✕</button></td>
+  </tr>`;
+}
+function wireWatchTable(box) {
+  box.querySelectorAll("tbody tr[data-co]").forEach((tr) => tr.addEventListener("click", (e) => {
+    if (e.target.closest(".mon-rm")) return;
+    showPage("research"); loadResearchStock(tr.dataset.co);
+  }));
+  box.querySelectorAll(".mon-rm").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleWatch(b.dataset.rm);
+    showToast(_cleanName(b.dataset.rm) + " removed from watchlist", "ok");
+    loadWatchlist(true);
+  }));
 }
 function loadScreeners() { if (typeof renderScreeners === "function") renderScreeners(); }
 function loadAlerts() { if (typeof renderAlerts === "function") renderAlerts(); }
@@ -3871,10 +3937,20 @@ async function computeHoldings() {
     body: JSON.stringify({ holdings: getHoldings() }),
   })).json();
 }
+let _holdScan = {};
 async function loadHoldings() {
-  $("dashHoldings").innerHTML = skelCards(3);
+  $("dashHoldings").innerHTML = `<div class="scanhint"><span class="spinner"></span>Loading your holdings…</div>`;
+  const syms = getHoldings().map((h) => h.ticker).filter(Boolean);
   try {
-    const d = await computeHoldings();
+    const [hd, scanR, covR] = await Promise.allSettled([
+      computeHoldings(),
+      syms.length ? fetch("/api/scan?symbols=" + encodeURIComponent(syms.join(","))).then((r) => r.json()) : Promise.resolve({ results: [] }),
+      (_dashCov ? Promise.resolve(_dashCov) : fetch("/api/system/research/coverage").then((r) => r.json())),
+    ]);
+    if (scanR.status === "fulfilled") { _holdScan = {}; (scanR.value.results || []).forEach((r) => { _holdScan[_cleanName(r.symbol).toUpperCase()] = r; }); }
+    if (covR.status === "fulfilled") _dashCov = covR.value;
+    if (hd.status !== "fulfilled") throw hd.reason || new Error("holdings failed");
+    const d = hd.value;
     renderHoldings(d); setLive();
     snapToday(d.total_value, d.total_invested, getCash()); // daily portfolio snapshot (Phase 4)
   }
@@ -3886,36 +3962,37 @@ function sigPill(label, regime) {
   const txt = regime ? (up ? "above" : "below") : "n/a";
   return `<span class="sig"><span class="dot ${up ? "up" : "down"}"></span>${label} ${txt}</span>`;
 }
-function holdCard(h, totalVal) {
+function holdRow(h, totalVal, covMap) {
+  const base = _cleanName(h.symbol).toUpperCase();
+  const cov = covMap[base];
+  const invTxt = h.buy_price != null ? "₹" + fmt(h.buy_price * h.qty) : '<span class="mon-dash">—</span>';
   if (h.code === "ERROR") {
-    return `<div class="stockcard holdcard" style="opacity:.8">
-      <div class="sc-top">${logoTile(h.name, h.symbol)}
-        <div class="sc-id"><div class="sc-name">${h.name}</div><div class="sc-tkr">${h.symbol} · couldn't load</div></div>
-        <span class="badge ERROR" style="margin-left:auto">ERROR</span>
-        <button class="rmbtn" data-rm="${h.symbol}" title="Remove" aria-label="Remove ${h.name}">✕</button></div></div>`;
+    return `<tr data-sym="${h.symbol}" data-co="${base}">
+      <td><div class="mon-co"><span class="mon-con">${_cleanName(h.name)}</span><span class="mon-cosym">${base} · couldn't load</span></div></td>
+      <td class="num">${h.qty}</td>
+      <td class="num">${h.buy_price != null ? "₹" + fmt(h.buy_price) : '<span class="mon-dash">—</span>'}</td>
+      <td class="num mon-dash">—</td><td class="num mon-dash">—</td><td class="num">${invTxt}</td>
+      <td class="num mon-dash">—</td><td class="mon-dash">—</td><td>${fqPill(_holdScan[base]) || dqCell(cov)}</td>
+      <td class="num"><button class="mon-rm" data-rm="${h.symbol}" aria-label="Remove ${_cleanName(h.name)}">✕</button></td></tr>`;
   }
-  const cls = HCLASS[h.code] || "WAIT";
   const wt = (totalVal && h.value != null) ? Math.round(h.value / totalVal * 100) : null;
-  const plc = h.pl_pct == null ? "" : (h.pl_pct >= 0 ? "up" : "down");
-  const plText = h.pl_pct == null ? "—"
-    : `${h.pl_abs >= 0 ? "+" : ""}₹${fmt(h.pl_abs)} · ${h.pl_pct >= 0 ? "+" : ""}${h.pl_pct}%`;
-  return `<div class="card stockcard holdcard" data-sym="${h.symbol}" tabindex="0" role="button" aria-label="${h.name}, ${h.code}">
-    <div class="sc-top">
-      ${logoTile(h.name, h.symbol)}
-      <div class="sc-id"><div class="sc-name">${h.name}</div><div class="sc-tkr">${h.qty} sh @ ₹${h.buy_price != null ? fmt(h.buy_price) : "—"}</div></div>
-      <div class="hc-metrics">
-        <div class="hc-metric"><div class="hc-k">Price</div><div class="hc-v hv-price">${h.price != null ? "₹" + fmt(h.price) : "—"}</div></div>
-        <div class="hc-metric"><div class="hc-k">Value</div><div class="hc-v hv-value">${h.value != null ? "₹" + fmt(h.value) : "—"}</div></div>
-        <div class="hc-metric"><div class="hc-k">P / L</div><div class="hc-v hv-pl ${plc}">${plText}</div></div>
-      </div>
-      <span class="badge ${cls}">${h.code}</span>
-      <button class="rmbtn" data-rm="${h.symbol}" title="Remove ${h.name}" aria-label="Remove ${h.name}">✕</button>
-    </div>
-    <div class="hc-foot">
-      <div class="sigpills">${sigPill("9/21", h.s9)}${sigPill("21/50", h.s21)}</div>
-      <div class="hc-weight"><span class="hk-weight">Weight${wt != null ? " " + wt + "%" : ""}</span><div class="wbar"><i class="wbar-i" style="width:${wt || 0}%"></i></div></div>
-    </div>
-    ${h.note ? `<div class="hold-sub">${h.note}</div>` : ""}</div>`;
+  const plc = h.pl_pct == null ? "mon-dash" : h.pl_pct >= 0 ? "up" : "down";
+  const plAbs = h.pl_pct == null ? "—" : `${h.pl_abs >= 0 ? "+" : ""}₹${fmt(h.pl_abs)}`;
+  const plPct = h.pl_pct == null ? "" : `<div class="qsub ${plc}">${h.pl_pct >= 0 ? "+" : ""}${h.pl_pct}%</div>`;
+  const alloc = wt == null ? '<span class="mon-dash">—</span>'
+    : `${wt}%<span class="mon-wbar"><i style="width:${Math.min(100, wt)}%"></i></span>`;
+  return `<tr data-sym="${h.symbol}" data-co="${base}">
+    <td><div class="mon-co"><span class="mon-con">${_cleanName(h.name)}</span><span class="mon-cosym">${base}</span></div></td>
+    <td class="num">${h.qty}</td>
+    <td class="num">${h.buy_price != null ? "₹" + fmt(h.buy_price) : '<span class="mon-dash">—</span>'}</td>
+    <td class="num">${h.price != null ? "₹" + fmt(h.price) : '<span class="mon-dash">—</span>'}</td>
+    <td class="num">${h.value != null ? "₹" + fmt(h.value) : '<span class="mon-dash">—</span>'}</td>
+    <td class="num">${invTxt}</td>
+    <td class="num mon-pl ${plc}">${plAbs}${plPct}</td>
+    <td class="num">${alloc}</td>
+    <td>${fqPill(_holdScan[base])}</td>
+    <td class="num"><button class="mon-rm" data-rm="${h.symbol}" title="Remove ${_cleanName(h.name)}" aria-label="Remove ${_cleanName(h.name)}">✕</button></td>
+  </tr>`;
 }
 function renderHoldings(d) {
   lastHoldings = d;
@@ -3925,7 +4002,7 @@ function renderHoldings(d) {
   $("dashAlert").innerHTML = exits.length
     ? `<div class="alertbar"><span class="ab-ic">⚠</span><div>
          <div class="ab-t">${exits.length} exit signal${exits.length > 1 ? "s" : ""} — review now</div>
-         <div class="ab-b">${exits.map((h) => `<b>${h.name}</b> — ${h.note}`).join("<br>")}</div></div></div>`
+         <div class="ab-b">${exits.map((h) => `<b>${_cleanName(h.name)}</b> — ${h.note}`).join("<br>")}</div></div></div>`
     : "";
   const plcls = d.total_pl >= 0 ? "up" : "down";
   $("dashSummary").innerHTML =
@@ -3936,16 +4013,24 @@ function renderHoldings(d) {
      <div class="stat"><div class="k">Holdings</div><div class="v sm">${hs.length}</div></div>
      <div class="stat ${d.any_exit ? "alert" : ""}"><div class="k">Exit alerts</div>
        <div class="v sm">${exits.length ? "⚠ " + exits.length : "None"}</div></div>`;
-  $("dashHoldings").innerHTML = hs.map((h) => holdCard(h, d.total_value)).join("")
-    || stateBox({ icon: "📊", title: "No holdings yet", msg: "Add a stock above to track it and get an exit signal when the weekly 9/21 turns down." });
-  $("dashHoldings").querySelectorAll(".holdcard").forEach((el) =>
-    el.addEventListener("click", (e) => { if (!e.target.classList.contains("rmbtn")) loadStock(el.dataset.sym); }));
-  $("dashHoldings").querySelectorAll(".rmbtn").forEach((b) =>
+  const box = $("dashHoldings");
+  if (!hs.length) { box.className = ""; box.innerHTML = stateBox({ icon: "📊", title: "No holdings yet", msg: "Add a company above to track its value, allocation and fundamental health." }); return; }
+  const covMap = _covMap(_dashCov);
+  box.className = "";
+  box.innerHTML = `<div class="mon-wrap"><table class="mon-table"><thead><tr>
+    <th>Company</th><th class="num">Qty</th><th class="num">Avg cost</th><th class="num">Price</th>
+    <th class="num">Value</th><th class="num">Invested</th><th class="num">P / L</th>
+    <th class="num">Allocation</th><th>Fundamental health</th><th></th></tr></thead>
+    <tbody>${hs.map((h) => holdRow(h, d.total_value, covMap)).join("")}</tbody></table>
+    <div class="mon-foot">Performance (price &amp; P/L) is shown separately from fundamental health. Prices delayed ~15 min. Research &amp; education — not advice.</div></div>`;
+  box.querySelectorAll("tbody tr[data-co]").forEach((tr) =>
+    tr.addEventListener("click", (e) => { if (e.target.closest(".mon-rm")) return; showPage("research"); loadResearchStock(tr.dataset.co); }));
+  box.querySelectorAll(".mon-rm").forEach((b) =>
     b.addEventListener("click", async (e) => {
       e.stopPropagation();
       removeHolding(b.dataset.rm);
       renderHoldings(await computeHoldings());
-      showToast(b.dataset.rm.replace(".NS", "") + " removed", "ok");
+      showToast(_cleanName(b.dataset.rm) + " removed", "ok");
     }));
 }
 $("holdAdd").addEventListener("submit", async (e) => {
@@ -4055,7 +4140,7 @@ async function pollTick() {
     else if (active === "page-search" && currentSym) await refreshQuoteQuiet();
     else if (active === "page-home") { await updateCardPricesInPlace($("homeCards")); await updateCardPricesInPlace($("techOpps")); await updateCardPricesInPlace($("watchSetups")); await updateCardPricesInPlace($("weakening")); }
     else if (active === "page-screeners") await updateCardPricesInPlace(document.querySelector("#screenBody .stocklist"));
-    else if (active === "page-watchlist") await updateCardPricesInPlace($("watchCards"));
+    else if (active === "page-watchlist") await loadWatchlist(true);
     else if (active === "page-reports") await renderReports(true);
     else return;
     setLive();
