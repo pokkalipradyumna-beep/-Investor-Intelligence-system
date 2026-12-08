@@ -2865,7 +2865,7 @@ function renderMarketFundamentals() {
       const cs = r.avg == null ? "—" : (r.avg >= 0 ? "+" : "") + r.avg.toFixed(1) + "%";
       return `<tr><td class="tl">${esc(r.sector)}</td><td class="tr-n">${r.n}</td><td class="tr-n ${cls}">${cs}</td><td class="tr-n">${r.an}<span class="dim">/${r.n}</span></td></tr>`;
     }).join("");
-    secBox.innerHTML = `<table class="dash-table"><thead><tr><th class="tl">Sector</th><th class="tr-n">Cos</th><th class="tr-n">Avg 1W</th><th class="tr-n">Analysed</th></tr></thead><tbody>${tr}</tbody></table>`;
+    secBox.innerHTML = `<table class="dash-table"><thead><tr><th class="tl">Sector</th><th class="tr-n">Companies</th><th class="tr-n">Avg 1W</th><th class="tr-n">Analysed</th></tr></thead><tbody>${tr}</tbody></table>`;
   }
 }
 function wireStockCards(box) {

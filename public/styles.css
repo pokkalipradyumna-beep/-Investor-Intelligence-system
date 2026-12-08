@@ -557,7 +557,7 @@ button{font-family:inherit}
   background:var(--icbg,rgba(21,184,112,.12));color:var(--icfg,var(--buy));border:1px solid var(--icbd,rgba(21,184,112,.3))}
 .statcard .st-ic svg{width:21px;height:21px}
 .statcard .st-t{z-index:1}
-.statcard .st-v{font-size:24px;font-weight:800;line-height:1.1}
+.statcard .st-v{font-size:24px;font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .statcard .st-l{font-size:12px;color:var(--dim);margin-top:3px}
 .statcard.green{--glow:rgba(21,184,112,.18);--icbg:rgba(21,184,112,.12);--icfg:var(--buy);--icbd:rgba(21,184,112,.3)}
 .statcard.amber{--glow:rgba(234,179,8,.15);--icbg:rgba(234,179,8,.12);--icfg:var(--warn);--icbd:rgba(234,179,8,.3)}
@@ -751,6 +751,11 @@ button{font-family:inherit}
 .bench-row .r-v{font-weight:700;font-variant-numeric:tabular-nums}
 @media(max-width:560px){ .cashbar .cash-hint{margin-left:0;flex:1 1 100%} .cashbar .al-in{flex:1} }
 @media(max-width:760px){.report-grid{grid-template-columns:1fr}}
+/* Reports KPI summary row: 4 cards fill the width. The global .statrow is 7-up
+   for the Markets signal grid, which left 3 empty columns here and squeezed each
+   card so currency values (e.g. "+₹1,538.50") wrapped onto two lines. */
+#reportsBody .statrow{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){#reportsBody .statrow{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:720px){
   .statrow{grid-template-columns:repeat(2,1fr)}
 }
@@ -1523,7 +1528,9 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .rsch-covhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:12px;font-size:15px}
 .rsch-dim{color:var(--dim);font-size:12px;font-weight:400}
 .rt-stale{color:var(--warn);font-weight:700}
-.rsch-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
+/* auto-fit so the row adapts to 5 or 6 coverage tiles (the Governance tile is
+   conditional); a fixed 5-up left it orphaned alone on a second row. */
+.rsch-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
 .rsch-tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;border-left:3px solid var(--line)}
 .rsch-tile.ok{border-left-color:var(--buy)} .rsch-tile.warn{border-left-color:var(--warn)}
 .rsch-tile.danger{border-left-color:var(--sell)} .rsch-tile.muted{border-left-color:var(--wait)}
@@ -1687,6 +1694,9 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .scr-sec{color:var(--dim)}
 .scr-table td .up{color:var(--buy);font-weight:600} .scr-table td .down,.scr-table td .sell{color:var(--sell);font-weight:600}
 .scr-table td .dim{color:var(--faint)}
+/* Tighten cell padding on sub-1440 laptops so all 10 columns fit without a
+   horizontal scrollbar (the wrapper keeps overflow:auto as a safety net). */
+@media(max-width:1400px){.scr-table th,.scr-table td{padding-left:10px;padding-right:10px}}
 @media(max-width:720px){.scr-fl{font-size:10.5px}.scr-search{min-width:160px}}
 
 /* ===================== TradeResearch — Company Research (11 sections) ===================== */
