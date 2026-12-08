@@ -4381,11 +4381,53 @@ async function renderReports(quiet) {
 
 /* ---------- Screeners (N4) — filters the universe, reuses scanner data ---------- */
 let screenData = [], screenFilters = { cat: "", q: "", v: "", conf: 0 }, screenMode = "weekly";
+/* ---- Table-first screener (B4): fundamentals merged with the scan ---- */
+let _fundMap = null;                 // symbol -> fundamentals record (bulk)
+let _scrSort = { k: "roe", dir: -1 };  // default sort: ROE desc
+let _scrFilt = (() => { try { return JSON.parse(localStorage.getItem("scrFilt")) || {}; } catch (e) { return {}; } })();
+function _saveScrFilt() { try { localStorage.setItem("scrFilt", JSON.stringify(_scrFilt)); } catch (e) {} }
+function debounce(fn, ms) { let t; return function () { const a = arguments, c = this; clearTimeout(t); t = setTimeout(() => fn.apply(c, a), ms || 200); }; }
+// Column registry. src 's'=scan row, 'f'=fundamentals metric. num=numeric (sortable/right-aligned).
+const SCR_COLS = [
+  { k: "name", l: "Company", def: true, sticky: true },
+  { k: "sector", l: "Sector", def: true },
+  { k: "roe", l: "ROE %", num: true, def: true, src: "f", m: "roe" },
+  { k: "roce", l: "ROCE %", num: true, def: true, src: "f", m: "roce" },
+  { k: "rev_cagr", l: "Rev 3Y %", num: true, def: true, src: "f", m: "rev_cagr" },
+  { k: "profit_cagr", l: "Profit 3Y %", num: true, def: true, src: "f", m: "profit_cagr" },
+  { k: "de", l: "D/E", num: true, def: true, src: "f", m: "de" },
+  { k: "pe", l: "P/E", num: true, def: true, src: "f", m: "pe" },
+  { k: "pb", l: "P/B", num: true, def: false, src: "f", m: "pb" },
+  { k: "fcf", l: "FCF+", def: false, src: "f", m: "fcf_positive", bool: true },
+  { k: "promoter", l: "Promoter %", num: true, def: false, src: "f", m: "promoter" },
+  { k: "price", l: "Price", num: true, def: false, src: "s", m: "price" },
+  { k: "chg1w", l: "1W %", num: true, def: false, src: "s", m: "chg1w" },
+  { k: "assess", l: "Assessment", def: true },
+  { k: "coverage", l: "Data", def: true },
+  { k: "updated", l: "Updated", def: false, src: "f", m: "as_of" },
+];
+let _scrCols = (() => { try { const s = JSON.parse(localStorage.getItem("scrCols")); if (s && s.length) return s; } catch (e) {} return SCR_COLS.filter((c) => c.def).map((c) => c.k); })();
+function _saveScrCols() { try { localStorage.setItem("scrCols", JSON.stringify(_scrCols)); } catch (e) {} }
+function _fval(fund, key) { // numeric metric value or null (missing is never zero)
+  if (!fund || !fund.metrics) return null;
+  const m = fund.metrics[key];
+  if (m == null) return null;
+  const v = (typeof m === "object") ? m.value : m;
+  return (v == null || v === "") ? null : v;
+}
+function _assessMeta(cat) {
+  const c = (cat || "").toUpperCase();
+  if (c === "GOOD" || c === "STRONG") return { t: "Good", cls: "ok" };
+  if (c === "NEUTRAL" || c === "FAIR") return { t: "Neutral", cls: "near" };
+  if (c === "WEAK" || c === "POOR" || c === "AVOID") return { t: "Weak", cls: "no" };
+  if (!cat || c === "NO_DATA" || c === "INSUFFICIENT" || c === "UNRATED") return { t: "Not rated", cls: "muted" };
+  return { t: cat, cls: "muted" };
+}
 async function renderScreeners() {
   const body = $("screenBody");
   if (!body) return;
   body.innerHTML = `<div class="screenmode">
-      <button data-sm="weekly" class="${screenMode === "weekly" ? "active" : ""}">📅 Weekly method</button>
+      <button data-sm="weekly" class="${screenMode === "weekly" ? "active" : ""}">📊 Fundamentals</button>
       <button data-sm="short" class="${screenMode === "short" ? "active" : ""}">⚡ Short-term (daily)</button>
       <button data-sm="intraday" class="${screenMode === "intraday" ? "active" : ""}">⏱ Intraday (delayed)</button>
     </div><div id="screenInner"></div>`;
@@ -4394,44 +4436,166 @@ async function renderScreeners() {
   if (screenMode === "short") { renderShortTerm(); return; }
   if (screenMode === "intraday") { renderIntraday(); return; }
   const inner = $("screenInner");
-  if (!screenData.length) {
-    inner.innerHTML = '<div class="scanhint"><span class="spinner"></span>Loading your universe…</div>';
+  if (!screenData.length || !_fundMap) {
+    inner.innerHTML = '<div class="scanhint"><span class="spinner"></span>Loading the universe &amp; fundamentals…</div>';
     try {
-      const d = await (await fetch("/api/scanner")).json();
-      screenData = (d.results || []).filter((x) => x.category !== "ERROR");
+      const [sc, fu] = await Promise.all([
+        screenData.length ? Promise.resolve({ results: screenData }) : fetch("/api/scanner").then((r) => r.json()),
+        _fundMap ? Promise.resolve(null) : fetch("/api/system/fundamentals").then((r) => r.json()),
+      ]);
+      if (sc && sc.results) screenData = (sc.results || []).filter((x) => x.category !== "ERROR");
+      if (fu && fu.stocks) _fundMap = fu.stocks;
     } catch (e) { renderState(inner, { icon: "📡", title: "Couldn't load the universe", msg: "Check your connection and try again.", retry: true }, renderScreeners); return; }
   }
-  drawScreeners();
+  drawScreenerTable();
   setLive();
 }
-function drawScreeners() {
-  const body = $("screenInner") || $("screenBody"), f = screenFilters;
-  const seg = (label, key, opts) => `<div class="scf"><div class="scf-l">${label}</div><div class="seg">${opts.map((o) =>
-    `<button class="${String(f[key]) === String(o.v) ? "active" : ""}" data-sk="${key}" data-sv="${o.v}">${o.t}</button>`).join("")}</div></div>`;
-  const filters = `<div class="screenbar">
-    ${seg("Signal", "cat", [{ v: "", t: "All" }, { v: "STRONG BUY", t: "Strong" }, { v: "BUY", t: "Buy" }, { v: "HOLD", t: "Hold" }, { v: "WAIT", t: "Wait" }, { v: "SELL", t: "Sell" }])}
-    ${seg("Quality", "q", [{ v: "", t: "Any" }, { v: "PASS", t: "Pass" }, { v: "NEAR", t: "Near" }, { v: "FAIL", t: "Fail" }])}
-    ${seg("Valuation", "v", [{ v: "", t: "Any" }, { v: "CHEAP", t: "Cheap" }, { v: "FAIR", t: "Fair" }, { v: "EXPENSIVE", t: "Expensive" }])}
-    ${seg("Min confluence", "conf", [{ v: 0, t: "Any" }, { v: 2, t: "2+" }, { v: 3, t: "3+" }, { v: 4, t: "4/4" }])}
-  </div>`;
-  const rows = screenData.filter((x) =>
-    (!f.cat || x.category === f.cat) &&
-    (!f.q || x.quality === f.q) &&
-    (!f.v || x.valuation === f.v) &&
-    (!f.conf || (x.confluence && x.confluence.bull >= f.conf)));
-  const active = !!(f.cat || f.q || f.v || f.conf);
-  const count = `<div class="screen-count"><span class="sc-n"><b>${rows.length}</b> of ${screenData.length} stocks match</span>${active ? '<button class="sc-clear" id="scClear">✕ Clear filters</button>' : ""}<button class="sc-clear" id="scExport">↓ Export CSV</button></div>`;
-  body.innerHTML = filters + count +
-    (rows.length ? `<div class="stocklist">${rows.map((x) => cardHTML(x)).join("")}</div>`
-      : stateBox({ icon: "🔍", title: "No matches", msg: "Loosen the filters to see more stocks." }));
-  body.querySelectorAll(".seg button[data-sk]").forEach((b) =>
-    b.addEventListener("click", () => { const k = b.dataset.sk; f[k] = (k === "conf") ? +b.dataset.sv : b.dataset.sv; drawScreeners(); }));
-  const clr = document.getElementById("scClear");
-  if (clr) clr.addEventListener("click", () => { screenFilters = { cat: "", q: "", v: "", conf: 0 }; drawScreeners(); });
-  const exp = document.getElementById("scExport");
-  if (exp) exp.addEventListener("click", exportScreenerCSV);
-  const list = body.querySelector(".stocklist"); if (list) wireStockCards(list);
+const SECMODEL_LBL = { bank: "Banks", nbfc: "NBFC", insurance: "Insurance", it: "IT", fmcg: "FMCG", pharma: "Pharma", auto: "Auto", cement: "Cement", infra: "Infra", realty: "Real estate", power: "Power & utilities", telecom: "Telecom", capgoods: "Capital goods", defence: "Defence", conglomerate: "Conglomerate", retail: "Retail", metals: "Metals & mining", energy: "Energy", chemicals: "Chemicals", newage: "New-age", capital_markets: "Capital markets" };
+function _scrSector(sym, fund) {
+  const s = (sym || "").toUpperCase();
+  if (typeof SECTORS !== "undefined" && SECTORS[s]) return SECTORS[s];
+  if (fund && fund.sector_model) return SECMODEL_LBL[fund.sector_model] || fund.sector_model.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return "—";
 }
+function _fnum(v, dec) { return v == null ? null : (Math.round(v * Math.pow(10, dec == null ? 1 : dec)) / Math.pow(10, dec == null ? 1 : dec)); }
+function _scrCell(col, x, fund) {
+  // returns { raw (for sort), html }
+  if (col.k === "name") return { raw: (x.name || x.symbol || "").toLowerCase(), html: `<div class="scr-co">${logoTile(x.name, x.symbol)}<div class="scr-coid"><div class="scr-con">${esc(x.name || x.symbol)}</div><div class="scr-cosym">${esc((x.symbol || "").replace(/\.(NS|BO)$/i, ""))}</div></div></div>` };
+  if (col.k === "sector") { const s = _scrSector(x.symbol, fund); return { raw: s.toLowerCase(), html: `<span class="scr-sec">${esc(s)}</span>` }; }
+  if (col.k === "assess") { const a = _assessMeta(fund && fund.category); return { raw: a.t, html: `<span class="dq-pill ${a.cls}">${a.t}</span>` }; }
+  if (col.k === "coverage") {
+    const cv = fund ? fund.metric_coverage_pct : null;
+    const has = fund && fund.evaluated_gates;
+    if (!has) return { raw: -1, html: `<span class="dq-pill muted">No data</span>` };
+    const cls = cv >= 70 ? "ok" : cv >= 40 ? "near" : "muted";
+    return { raw: cv == null ? -1 : cv, html: `<span class="dq-pill ${cls}">${cv == null ? "—" : Math.round(cv) + "%"}</span>` };
+  }
+  if (col.k === "fcf") { const v = _fval(fund, "fcf_positive"); if (v == null) return { raw: -1, html: `<span class="dim">—</span>` }; return { raw: v ? 1 : 0, html: v ? `<span class="up">Yes</span>` : `<span class="sell">No</span>` }; }
+  if (col.k === "price") { const v = x.price; return { raw: v == null ? null : v, html: v == null ? `<span class="dim">—</span>` : "₹" + fmt(v) }; }
+  if (col.k === "chg1w") { const v = x.chg1w; return { raw: v == null ? null : v, html: v == null ? `<span class="dim">—</span>` : `<span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${v}%</span>` }; }
+  if (col.k === "updated") { const v = fund ? fund.as_of : null; return { raw: v || "", html: v ? `<span class="dim">${esc(v)}</span>` : `<span class="dim">—</span>` }; }
+  // numeric fundamentals
+  const v = _fval(fund, col.m);
+  if (v == null) return { raw: null, html: `<span class="dim">—</span>` };
+  const dec = (col.k === "de" || col.k === "pb") ? 2 : 1;
+  let cls = "";
+  if (col.k === "roe" || col.k === "roce") cls = v >= 15 ? "up" : v < 8 ? "down" : "";
+  if (col.k === "de") cls = v <= 0.5 ? "up" : v > 1.5 ? "down" : "";
+  if (col.k === "rev_cagr" || col.k === "profit_cagr") cls = v >= 12 ? "up" : v < 0 ? "down" : "";
+  return { raw: v, html: `<span class="${cls}">${_fnum(v, dec)}</span>` };
+}
+function _scrRows() {
+  const f = _scrFilt;
+  const q = (f.q || "").trim().toLowerCase();
+  return screenData.map((x) => ({ x: x, f: (_fundMap || {})[(x.symbol || "").toUpperCase()] || null }))
+    .filter((r) => {
+      const x = r.x, fund = r.f;
+      if (q && !((x.name || "").toLowerCase().includes(q) || (x.symbol || "").toLowerCase().includes(q))) return false;
+      if (f.sector && _scrSector(x.symbol, fund) !== f.sector) return false;
+      if (f.cat && x.category !== f.cat) return false;
+      if (f.val && x.valuation !== f.val) return false;
+      if (f.assess) { const a = _assessMeta(fund && fund.category).t; if (a !== f.assess) return false; }
+      if (f.minRoe) { const v = _fval(fund, "roe"); if (v == null || v < +f.minRoe) return false; }
+      if (f.maxDe) { const v = _fval(fund, "de"); if (v == null || v > +f.maxDe) return false; }
+      if (f.minRev) { const v = _fval(fund, "rev_cagr"); if (v == null || v < +f.minRev) return false; }
+      if (f.data === "has") { if (!(fund && fund.evaluated_gates)) return false; }
+      return true;
+    });
+}
+function drawScreenerTable() {
+  const body = $("screenInner") || $("screenBody");
+  const f = _scrFilt;
+  // sector options from the data
+  const sectors = [...new Set(screenData.map((x) => _scrSector(x.symbol, (_fundMap || {})[(x.symbol || "").toUpperCase()])))].filter((s) => s && s !== "—").sort();
+  const sel = (id, val, opts) => `<select id="${id}" class="fsel">${opts.map((o) => `<option value="${o.v}"${String(val || "") === String(o.v) ? " selected" : ""}>${o.t}</option>`).join("")}</select>`;
+  const filterbar = `<div class="scr-bar">
+    <div class="scr-search"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+      <input id="scrQ" placeholder="Search company or symbol…" value="${esc(f.q || "")}" autocomplete="off"></div>
+    <label class="scr-fl">Sector ${sel("scrSector", f.sector, [{ v: "", t: "All" }].concat(sectors.map((s) => ({ v: s, t: s }))))}</label>
+    <label class="scr-fl">Assessment ${sel("scrAssess", f.assess, [{ v: "", t: "Any" }, { v: "Good", t: "Good" }, { v: "Neutral", t: "Neutral" }, { v: "Weak", t: "Weak" }, { v: "Not rated", t: "Not rated" }])}</label>
+    <label class="scr-fl">Valuation ${sel("scrVal", f.val, [{ v: "", t: "Any" }, { v: "CHEAP", t: "Cheap" }, { v: "FAIR", t: "Fair" }, { v: "EXPENSIVE", t: "Expensive" }])}</label>
+    <label class="scr-fl">Signal ${sel("scrCat", f.cat, [{ v: "", t: "Any" }, { v: "STRONG BUY", t: "Strong Buy" }, { v: "BUY", t: "Buy" }, { v: "HOLD", t: "Hold" }, { v: "WAIT", t: "Wait" }, { v: "SELL", t: "Sell" }])}</label>
+    <label class="scr-fl">ROE ≥ ${sel("scrRoe", f.minRoe, [{ v: "", t: "Any" }, { v: 10, t: "10%" }, { v: 15, t: "15%" }, { v: 20, t: "20%" }])}</label>
+    <label class="scr-fl">D/E ≤ ${sel("scrDe", f.maxDe, [{ v: "", t: "Any" }, { v: 0.5, t: "0.5" }, { v: 1, t: "1.0" }, { v: 2, t: "2.0" }])}</label>
+    <label class="scr-fl">Rev 3Y ≥ ${sel("scrRev", f.minRev, [{ v: "", t: "Any" }, { v: 5, t: "5%" }, { v: 10, t: "10%" }, { v: 15, t: "15%" }])}</label>
+    <label class="scr-fl">Data ${sel("scrData", f.data, [{ v: "", t: "All" }, { v: "has", t: "Has fundamentals" }])}</label>
+    <div class="scr-bar-r">
+      <div class="scr-colbox"><button id="scrColsBtn" class="btn ghost sm" type="button">⚙ Columns</button><div id="scrColsPop" class="scr-colspop hidden"></div></div>
+      <button id="scrClear" class="btn ghost sm" type="button">Clear</button>
+      <button id="scrExport" class="btn ghost sm" type="button">↓ CSV</button>
+    </div>
+  </div>`;
+
+  let rows = _scrRows();
+  const sk = _scrSort.k, dir = _scrSort.dir;
+  const colByK = {}; SCR_COLS.forEach((c) => colByK[c.k] = c);
+  rows.sort((a, b) => {
+    const ca = _scrCell(colByK[sk] || colByK.name, a.x, a.f).raw;
+    const cb = _scrCell(colByK[sk] || colByK.name, b.x, b.f).raw;
+    const an = ca == null, bn = cb == null;
+    if (an && bn) return 0; if (an) return 1; if (bn) return -1;  // nulls always last
+    if (typeof ca === "number" && typeof cb === "number") return (ca - cb) * dir;
+    return String(ca).localeCompare(String(cb)) * dir;
+  });
+
+  const cols = _scrCols.map((k) => colByK[k]).filter(Boolean);
+  const th = cols.map((c) => {
+    const act = c.k === sk ? (dir === -1 ? " sorted desc" : " sorted asc") : "";
+    return `<th class="${c.num ? "num" : ""}${c.sticky ? " sticky" : ""}${act}" data-sort="${c.k}">${c.l}${c.k === sk ? (dir === -1 ? " ↓" : " ↑") : ""}</th>`;
+  }).join("");
+  const trs = rows.map((r) => {
+    const tds = cols.map((c) => { const cell = _scrCell(c, r.x, r.f); return `<td class="${c.num ? "num" : ""}${c.sticky ? " sticky" : ""}">${cell.html}</td>`; }).join("");
+    return `<tr data-co="${(r.x.symbol || "").toUpperCase()}">${tds}</tr>`;
+  }).join("");
+
+  const nActive = ["q", "sector", "assess", "val", "cat", "minRoe", "maxDe", "minRev", "data"].filter((k) => f[k]).length;
+  const count = `<div class="scr-count"><b>${rows.length}</b> of ${screenData.length} companies${nActive ? ` · ${nActive} filter${nActive > 1 ? "s" : ""}` : ""} · fundamentals shown where verified; “—” means no data. <span class="dim">Click a row for full research.</span></div>`;
+
+  body.innerHTML = filterbar + count + (rows.length
+    ? `<div class="scr-tablewrap"><table class="scr-table"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`
+    : stateBox({ icon: "🔍", title: "No matches", msg: "Loosen the filters to see more companies." }));
+
+  // wire filters
+  const onQ = $("scrQ"); if (onQ) onQ.addEventListener("input", debounce(() => { f.q = onQ.value; _saveScrFilt(); drawScreenerTable(); }, 250));
+  const bind = (id, key) => { const el = $(id); if (el) el.addEventListener("change", () => { f[key] = el.value; _saveScrFilt(); drawScreenerTable(); }); };
+  bind("scrSector", "sector"); bind("scrAssess", "assess"); bind("scrVal", "val"); bind("scrCat", "cat");
+  bind("scrRoe", "minRoe"); bind("scrDe", "maxDe"); bind("scrRev", "minRev"); bind("scrData", "data");
+  const clr = $("scrClear"); if (clr) clr.addEventListener("click", () => { _scrFilt = {}; _saveScrFilt(); drawScreenerTable(); });
+  const exp = $("scrExport"); if (exp) exp.addEventListener("click", () => exportScreenerTableCSV(rows, cols));
+  // sort headers
+  body.querySelectorAll("th[data-sort]").forEach((h) => h.addEventListener("click", () => {
+    const k = h.getAttribute("data-sort");
+    if (_scrSort.k === k) _scrSort.dir *= -1; else { _scrSort.k = k; _scrSort.dir = (colByK[k] && colByK[k].num) ? -1 : 1; }
+    drawScreenerTable();
+  }));
+  // row click -> company research
+  body.querySelectorAll("tbody tr[data-co]").forEach((tr) => tr.addEventListener("click", () => { const s = tr.getAttribute("data-co"); showPage("research"); if (typeof loadResearchStock === "function") loadResearchStock(s); }));
+  // columns popover
+  const cb = $("scrColsBtn"), pop = $("scrColsPop");
+  if (cb && pop) {
+    cb.addEventListener("click", (e) => { e.stopPropagation(); pop.classList.toggle("hidden"); if (!pop.classList.contains("hidden")) pop.innerHTML = SCR_COLS.filter((c) => !c.sticky).map((c) => `<label class="scr-colitem"><input type="checkbox" data-col="${c.k}"${_scrCols.indexOf(c.k) !== -1 ? " checked" : ""}>${c.l}</label>`).join(""); });
+    pop.addEventListener("click", (e) => e.stopPropagation());
+    pop.addEventListener("change", (e) => {
+      const t = e.target; if (!t.dataset.col) return;
+      if (t.checked) { if (_scrCols.indexOf(t.dataset.col) === -1) { const order = SCR_COLS.map((c) => c.k); _scrCols = order.filter((k) => _scrCols.indexOf(k) !== -1 || k === t.dataset.col); } }
+      else _scrCols = _scrCols.filter((k) => k !== t.dataset.col);
+      _saveScrCols(); drawScreenerTable();
+    });
+  }
+}
+function exportScreenerTableCSV(rows, cols) {
+  const head = cols.map((c) => c.l).join(",");
+  const lines = rows.map((r) => cols.map((c) => {
+    const cell = _scrCell(c, r.x, r.f).raw;
+    const v = (cell == null) ? "" : String(cell).replace(/"/g, '""');
+    return /[",]/.test(v) ? `"${v}"` : v;
+  }).join(","));
+  const csv = [head].concat(lines).join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "trade-research-screen.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.addEventListener("click", () => { const p = document.getElementById("scrColsPop"); if (p && !p.classList.contains("hidden")) p.classList.add("hidden"); });
 
 /* ---------- Short-term screener (Phase C) — SEPARATE daily-timeframe screen.
    Does not use or change the weekly method. Delayed EOD data, clearly labelled.
