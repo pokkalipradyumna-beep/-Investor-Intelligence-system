@@ -3497,7 +3497,7 @@ function renderDashboard(idx, cov, scanRows) {
     sec6 = `<div class="dash-sec"><div class="sec-h"><span>Recently analysed companies</span></div><div class="dash-meta">No fully-analysed companies on file yet.</div></div>`;
   }
 
-  body.innerHTML = sec1 + sec2 + sec3 + sec4 + sec5 + sec6;
+  body.innerHTML = sec1 + sec2 + sec3 + '<div class="dash-row2">' + sec4 + sec5 + "</div>" + sec6;
   const gs = $("globalSearch");
   body.querySelectorAll('[data-dq="search"]').forEach((b) => b.addEventListener("click", () => { if (gs) { gs.focus(); gs.select && gs.select(); } }));
   // rows / cards that open company research

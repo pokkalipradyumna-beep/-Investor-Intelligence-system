@@ -87,18 +87,18 @@ button{font-family:inherit}
 .mkt-pill{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--dim);
   background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .mkt-pill .mp-dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
-.mkt-pill.open{color:#d6ffe8;border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.1)}
-.mkt-pill.open .mp-dot{background:var(--buy);box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+.mkt-pill.open{color:var(--buy);border-color:rgba(22,163,106,.3);background:rgba(22,163,106,.07)}
+.mkt-pill.open .mp-dot{background:var(--buy)}
+.mkt-pill.closed{color:var(--dim)}
 .mkt-pill.closed .mp-dot{background:var(--faint)}
-.topclock{font-size:12.5px;font-weight:600;color:var(--dim);white-space:nowrap}
+.topclock{font-size:12.5px;font-weight:600;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 .delaybadge{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--warn);white-space:nowrap;
   background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.28);border-radius:999px;padding:5px 11px}
 .delaybadge .db-dot{width:6px;height:6px;border-radius:50%;background:var(--warn);flex:none}
 
-/* Home: green title accent */
-#page-home .pagehead h1{position:relative;padding-left:14px}
-#page-home .pagehead h1::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:3px;
-  background:var(--buy);box-shadow:0 0 12px rgba(16,185,129,.5)}
+/* consistent page-title accent bar (no glow — institutional) */
+.pagehead h1{position:relative;padding-left:14px}
+.pagehead h1::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:3px;border-radius:3px;background:var(--accent)}
 
 /* Market Overview card */
 .marketcard{display:flex;align-items:center;gap:30px;background:var(--surface);border:1px solid var(--line);
@@ -532,8 +532,10 @@ button{font-family:inherit}
 .mk-browse .mk-sec-h{border-top:1px solid var(--line);padding-top:16px}
 @media(max-width:860px){.mk-grid{grid-template-columns:1fr}}
 /* shared section header (Portfolio + Alerts, Phase R4) */
-.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 2px 12px;font-size:13px;font-weight:700;color:var(--txt)}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin:22px 2px 12px;font-size:13px;font-weight:700;color:var(--txt)}
 .sec-h:first-child{margin-top:4px}
+.sec-h>span:first-child{font-size:15px;font-weight:700;letter-spacing:-.01em;flex:none}
+.sec-h>.sec-link{margin-left:auto}
 .sec-link{background:none;border:0;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;padding:0;font-family:inherit}
 .sec-link:hover{text-decoration:underline}
 .al-count{font-size:11px;font-weight:600;color:var(--faint)}
@@ -1545,15 +1547,21 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .side-bottom .side-profile{margin-top:8px}
 
 /* ===================== TradeResearch — Dashboard (home) ===================== */
-.dash-sec{margin-bottom:26px}
+.dash-sec{margin-bottom:22px}
 .dash-sec .sec-h{margin-top:0}
-/* index snapshot */
-.dash-ix{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.dix{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;box-shadow:var(--shadow)}
+.dash-sec:last-child{margin-bottom:0}
+/* 2-column composition row (sector + watchlist) — use horizontal space */
+.dash-row2{display:grid;grid-template-columns:3fr 2fr;gap:18px;margin-bottom:22px;align-items:start}
+.dash-row2 .dash-sec{margin-bottom:0}
+/* index snapshot — one cohesive panel, not five cards */
+.dash-ix{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.dix{padding:15px 18px;border-left:1px solid var(--line-soft)}
+.dix:first-child{border-left:0}
 .dix-k{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim)}
-.dix-v{font-size:21px;font-weight:700;color:var(--txt);margin-top:4px;font-variant-numeric:tabular-nums}
+.dix-v{font-size:21px;font-weight:700;color:var(--txt);margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .dix-v.open{color:var(--buy)} .dix-v.closed{color:var(--dim)}
-.dix-c{font-size:12.5px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.dix-c{font-size:12.5px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
 .dix-c.up{color:var(--buy)} .dix-c.down{color:var(--sell)} .dix-c.flat,.dix-c.dim{color:var(--faint);font-weight:500}
 .dix.meta .dix-c{white-space:nowrap}
 /* quick research */
@@ -1561,12 +1569,14 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .dq{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;cursor:pointer;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 15px;font-family:inherit;transition:border-color .12s,background .12s}
 .dq:hover{border-color:var(--accent);background:var(--surface2)}
-.dq-ic{font-size:18px;line-height:1}
+.dq-ic{font-size:18px;line-height:1;color:var(--accent)}
 .dq-t{font-weight:600;font-size:14px;color:var(--txt)}
 .dq-s{font-size:12px;color:var(--dim)}
-/* fundamental coverage tiles */
-.dash-cov{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.dcov{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;border-top:2px solid var(--line)}
+/* fundamental coverage — one cohesive panel with accent ticks */
+.dash-cov{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.dcov{padding:15px 18px;border-left:1px solid var(--line-soft);border-top:3px solid transparent}
+.dcov:first-child{border-left:0}
 .dcov.ok{border-top-color:var(--buy)} .dcov.near{border-top-color:var(--warn)} .dcov.muted{border-top-color:var(--wait)}
 .dcov-v{font-size:24px;font-weight:700;color:var(--txt);font-variant-numeric:tabular-nums}
 .dcov-l{font-size:12.5px;font-weight:600;color:var(--txt);margin-top:2px}
@@ -1599,9 +1609,10 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .dq-pill.near{color:var(--warn);background:rgba(217,119,6,.08);border-color:rgba(217,119,6,.25)}
 .dq-pill.muted{color:var(--faint);background:var(--surface2)}
 .dwl-q{flex:none}
-@media(max-width:1000px){.dash-ix,.dash-cov{grid-template-columns:repeat(3,1fr)}.dash-quick{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:640px){.dash-ix,.dash-cov,.dash-quick,.dash-wl{grid-template-columns:1fr 1fr}}
-@media(max-width:460px){.dash-ix,.dash-cov,.dash-quick,.dash-wl{grid-template-columns:1fr}}
+.dash-row2 .dash-wl{grid-template-columns:1fr}
+@media(max-width:1000px){.dash-ix,.dash-cov{grid-template-columns:repeat(3,1fr)}.dash-quick{grid-template-columns:repeat(2,1fr)}.dash-row2{grid-template-columns:1fr}.dash-row2 .dash-sec{margin-bottom:22px}.dash-row2 .dash-wl{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.dash-ix,.dash-cov,.dash-quick,.dash-wl,.dash-row2 .dash-wl{grid-template-columns:1fr 1fr}}
+@media(max-width:460px){.dash-ix,.dash-cov,.dash-quick,.dash-wl,.dash-row2 .dash-wl{grid-template-columns:1fr}}
 
 /* ===================== TradeResearch — table-first Stock Screener ===================== */
 .scr-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:4px 0 14px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
