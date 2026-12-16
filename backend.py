@@ -173,7 +173,7 @@ def _scan_row(sym, f):
     """Full rich row (used by /api/scanner and /api/scan): price, signal, quality,
     valuation, confluence, weekly change + sparkline."""
     r = engine.compute(sym)
-    q = quality.score(sym)
+    q = quality.score(sym, price=r.get("price"))
     val = valuation.value(f, r["price"]) if f else {"applicable": False}
     cat, rank = _category(r["verdict"], q)
     return {"symbol": sym, "name": q.get("name") or sym,
@@ -236,7 +236,7 @@ def _suggest_one(task):
     sym, f, name = task
     try:
         r = engine.compute(sym)
-        q = quality.score(sym)
+        q = quality.score(sym, price=r.get("price"))
         return {
             "symbol": sym, "name": name or q.get("name") or sym,
             "price": r.get("price"), "fund": f, "qscore": q,
@@ -1076,7 +1076,7 @@ class Handler(BaseHTTPRequestHandler):
                 if tf not in ("W", "D", "M"):
                     tf = "W"
                 d = engine.compute(sym, tf)
-                d["quality"] = quality.score(sym)
+                d["quality"] = quality.score(sym, price=d.get("price"))
                 # Same display labels as /api/scanner, so the individual page and
                 # the homepage never disagree on signal/quality (engine untouched).
                 d["tech_signal"] = _tech_signal(d.get("verdict"))
