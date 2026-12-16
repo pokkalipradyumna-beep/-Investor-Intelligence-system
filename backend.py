@@ -227,6 +227,55 @@ def _scan_many(tasks, workers=12):
         return [r for r in ex.map(_scan_one, tasks) if r is not None]
 
 
+# ---- Perfect suggestions (quality-first 10-point method) ---------------------
+# The ranked shortlist. Composes the EXISTING engine (weekly 9/21·21/50) + quality
+# gate + the research 8-point into one ranked, explainable list via suggest.py.
+# It changes no engine and places no order. Rows carry the full weekly signal
+# (incl. fresh_bull/fresh_bear), unlike the scanner's regime-only strings.
+def _suggest_one(task):
+    sym, f, name = task
+    try:
+        r = engine.compute(sym)
+        q = quality.score(sym)
+        return {
+            "symbol": sym, "name": name or q.get("name") or sym,
+            "price": r.get("price"), "fund": f, "qscore": q,
+            "s9": r.get("signal_9_21"), "s21": r.get("signal_21_50"),
+            "valuation": q.get("valuation") if q.get("available") else None,
+            "confluence": r.get("confluence"),
+            "chg1w": (round((r["last_close"] - r["prev_close"]) / r["prev_close"] * 100, 2)
+                      if (r.get("last_close") and r.get("prev_close")) else None),
+            "spark": [round(c["close"], 2) for c in (r.get("candles") or [])[-16:]],
+        }
+    except Exception:  # noqa: BLE001 — a thin/delisted name is simply skipped
+        return None
+
+
+def _suggestions():
+    """Build the ranked suggestions over the full known universe. Curated
+    fundamentals names (which can pass the quality gate) first; the rest scan
+    chart-only so bullish-but-unrated names still surface, clearly separated."""
+    import suggest
+    data = quality._load()
+    companies = data.get("companies") or {}
+    seen = set()
+    tasks = []
+    for s, f in companies.items():
+        tasks.append((s, f, None)); seen.add(s.upper())
+    for s, nm in _EXTRA.items():
+        if s.upper() not in seen:
+            tasks.append((s, None, nm)); seen.add(s.upper())
+    for s, nm in _universe():
+        if s.upper() not in seen:
+            tasks.append((s, None, nm)); seen.add(s.upper())
+    with ThreadPoolExecutor(max_workers=min(16, max(1, len(tasks)))) as ex:
+        rows = [r for r in ex.map(_suggest_one, tasks) if r is not None]
+    out = suggest.build(rows)
+    out["as_of"] = data.get("as_of")
+    out["universe_scanned"] = len(rows)
+    return out
+
+
 # Low-priced / penny stocks shown on Home for price-range coverage. They are NOT
 # in fundamentals.json on purpose: no fabricated metrics, so they scan chart-and-
 # signal only (price + weekly 9/21·21/50 + confluence + sparkline) and read
@@ -1091,6 +1140,9 @@ class Handler(BaseHTTPRequestHandler):
                 companies = quality._load().get("companies") or {}
                 out = _scan_many([(s, companies.get(s.upper()), None, False) for s in syms])
                 self._send(200, json.dumps({"results": out}))
+                return
+            if u.path == "/api/suggestions":
+                self._send(200, json.dumps(_suggestions()))
                 return
             if u.path == "/api/scanner":
                 data = quality._load()

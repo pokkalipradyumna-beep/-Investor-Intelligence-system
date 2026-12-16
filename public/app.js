@@ -4716,7 +4716,7 @@ async function renderReports(quiet) {
 }
 
 /* ---------- Screeners (N4) — filters the universe, reuses scanner data ---------- */
-let screenData = [], screenFilters = { cat: "", q: "", v: "", conf: 0 }, screenMode = "weekly";
+let screenData = [], screenFilters = { cat: "", q: "", v: "", conf: 0 }, screenMode = "suggest";
 /* ---- Table-first screener (B4): fundamentals merged with the scan ---- */
 let _fundMap = null;                 // symbol -> fundamentals record (bulk)
 let _scrSort = { k: "roe", dir: -1 };  // default sort: ROE desc
@@ -4763,12 +4763,14 @@ async function renderScreeners() {
   const body = $("screenBody");
   if (!body) return;
   body.innerHTML = `<div class="screenmode">
+      <button data-sm="suggest" class="${screenMode === "suggest" ? "active" : ""}">⭐ Suggestions</button>
       <button data-sm="weekly" class="${screenMode === "weekly" ? "active" : ""}">📊 Fundamentals</button>
       <button data-sm="short" class="${screenMode === "short" ? "active" : ""}">⚡ Short-term (daily)</button>
       <button data-sm="intraday" class="${screenMode === "intraday" ? "active" : ""}">⏱ Intraday (delayed)</button>
     </div><div id="screenInner"></div>`;
   body.querySelectorAll(".screenmode button").forEach((b) =>
     b.addEventListener("click", () => { screenMode = b.dataset.sm; renderScreeners(); }));
+  if (screenMode === "suggest") { renderSuggestions(); return; }
   if (screenMode === "short") { renderShortTerm(); return; }
   if (screenMode === "intraday") { renderIntraday(); return; }
   const inner = $("screenInner");
@@ -4932,6 +4934,116 @@ function exportScreenerTableCSV(rows, cols) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 document.addEventListener("click", () => { const p = document.getElementById("scrColsPop"); if (p && !p.classList.contains("hidden")) p.classList.add("hidden"); });
+
+/* ---------- Suggestions (quality-first 10-point method) ----------
+   The ranked shortlist: fundamental quality gate + the two weekly EMA crossovers
+   (9/21 entry · 21/50 trend), composed server-side by suggest.py. Quality-first:
+   only PASS/NEAR names with supportive momentum are suggestions; a fresh 9/21
+   cross inside a 21/50 uptrend on a quality name is the top pick. Missing data is
+   never a pass; chart-only (unrated/failed) names are kept separate. Not advice. */
+let suggestData = null;
+const _sgBucketMeta = {
+  "TOP_PICK":        { cls: "sg-top",   ic: "★", desc: "Passes quality AND a fresh weekly 9/21 golden cross inside a 21/50 uptrend — the strongest classification." },
+  "BUY_CAUTION":     { cls: "sg-buy",   ic: "▲", desc: "Passes quality with a fresh 9/21 cross, but the long-term 21/50 trend is still down — a cautious entry." },
+  "QUALITY_UPTREND": { cls: "sg-up",    ic: "↗", desc: "Passes quality and is in a weekly uptrend, but with no fresh 9/21 cross — watch for a pullback entry." },
+  "QUALITY_WATCH":   { cls: "sg-watch", ic: "◴", desc: "Passes quality but the weekly 9/21 is still down — a quality name awaiting a momentum turn." },
+  "CHART_ONLY":      { cls: "sg-chart", ic: "▤", desc: "Bullish weekly setup but fails or lacks fundamentals — a chart observation, never a top pick." },
+  "WEAKENING":       { cls: "sg-weak",  ic: "▼", desc: "A fresh weekly 9/21 death cross — an exit warning, kept apart from buying ideas." },
+};
+const _sgOrder = ["TOP_PICK", "BUY_CAUTION", "QUALITY_UPTREND", "QUALITY_WATCH", "CHART_ONLY", "WEAKENING"];
+function _sgMatchClass(m) { return m >= 75 ? "sg-m-hi" : m >= 55 ? "sg-m-mid" : "sg-m-lo"; }
+function _sgEmaBadges(e) {
+  const ema = e.ema || {};
+  const b = [];
+  if (ema.s9_fresh_bull) b.push(`<span class="sg-ema fresh">9/21 ▲ fresh cross</span>`);
+  else if (ema.s9_fresh_bear) b.push(`<span class="sg-ema bear">9/21 ▼ death cross</span>`);
+  else if (ema.s9_up === true) b.push(`<span class="sg-ema up">9/21 up</span>`);
+  else if (ema.s9_up === false) b.push(`<span class="sg-ema down">9/21 down</span>`);
+  else b.push(`<span class="sg-ema na">9/21 —</span>`);
+  if (ema.s21_up === true) b.push(`<span class="sg-ema up">21/50 up</span>`);
+  else if (ema.s21_up === false) b.push(`<span class="sg-ema down">21/50 down</span>`);
+  else b.push(`<span class="sg-ema na">21/50 —</span>`);
+  return b.join("");
+}
+function _sgScoreChip(p) {
+  const st = p.method_state;
+  const sym = st === "pass" ? "✓" : st === "fail" ? "✗" : st === "na" ? "–" : "?";
+  const cls = st === "pass" ? "ok" : st === "fail" ? "no" : st === "na" ? "na" : "unk";
+  const title = esc((p.title || "") + " — " + (p.assessment || ""));
+  return `<span class="sg-chip ${cls}" title="${title}">${p.n}. ${esc((p.title || "").replace(/ \(.*\)$/, ""))} ${sym}</span>`;
+}
+function suggestionCard(e) {
+  const meta = _sgBucketMeta[e.bucket] || { cls: "", ic: "•" };
+  const chg = e.chg1w;
+  const chgHtml = chg == null ? "" : `<span class="sc-chg ${chg >= 0 ? "up" : "down"}">${chg >= 0 ? "+" : ""}${chg}%</span>`;
+  const mb = e.match_breakdown || {};
+  const mTitle = esc(`Method match ${e.match}/100 — fundamental ${mb.fundamental}, momentum ${mb.momentum}, valuation ${mb.valuation}, confluence ${mb.confluence} (weighted)`);
+  const val = e.valuation ? `<span class="pill ${e.valuation === "CHEAP" ? "ok" : e.valuation === "FAIR" ? "near" : "no"}">${e.valuation}</span>` : "";
+  const ql = e.quality ? `<span class="pill ${e.quality === "PASS" ? "ok" : e.quality === "NEAR" ? "near" : "no"}">Quality ${e.quality}${e.quality_total ? ` ${e.quality_passed}/${e.quality_total}` : ""}</span>` : `<span class="pill na">Not rated</span>`;
+  const chips = (e.scorecard || []).map(_sgScoreChip).join("");
+  return `<div class="card sg-card ${meta.cls}" data-sym="${e.symbol}" tabindex="0" role="button">
+      <div class="sg-head">
+        ${logoTile(e.name, e.symbol)}
+        <div class="sg-id"><div class="sg-name">${esc(e.name || e.symbol)}</div><div class="sg-tkr">${esc((e.symbol || "").replace(/\.(NS|BO)$/i, ""))}</div></div>
+        <div class="sg-price"><span class="sc-p">${e.price != null ? "₹" + fmt(e.price) : ""}</span>${chgHtml}</div>
+        <div class="sg-match ${_sgMatchClass(e.match)}" title="${mTitle}"><span class="sg-mv">${e.match}</span><span class="sg-ml">match</span></div>
+      </div>
+      <div class="sg-tags"><span class="sg-bucket ${meta.cls}">${meta.ic} ${esc(e.bucket_label)}</span>${_sgEmaBadges(e)}${ql}${val}</div>
+      <div class="sg-reason">${esc(e.reason)}</div>
+      <div class="sg-score">
+        <button class="sg-score-tog" type="button" aria-expanded="false">▸ 10-point scorecard — ${e.points_passed}/${e.points_applicable} passed</button>
+        <div class="sg-chips hidden">${chips}</div>
+      </div>
+      <div class="sg-foot">Weekly method · fundamentals where verified · tap for full research</div></div>`;
+}
+async function renderSuggestions(force) {
+  const inner = $("screenInner");
+  if (!inner) return;
+  const banner = `<div class="st-banner sg-banner">⭐ <b>Suggestions</b> — your <b>quality-first</b> method: a name is a suggestion only when the fundamental quality gate passes <b>and</b> the weekly momentum supports it.
+      A <b>fresh weekly 9/21 golden cross inside a 21/50 uptrend</b>, on a quality name, is the top pick. The 10-point scorecard is the 8 fundamental points + the two weekly EMA crossovers.
+      Missing data is never counted as a pass; chart-only names are shown separately. <b>Not investment advice.</b></div>`;
+  if (!suggestData || force) {
+    inner.innerHTML = banner + '<div class="scanhint"><span class="spinner"></span>Scanning the universe — fundamentals &amp; weekly EMA crossovers…</div>';
+    try {
+      suggestData = await (await fetch("/api/suggestions")).json();
+    } catch (e) {
+      renderState(inner, { icon: "📡", title: "Couldn't build suggestions", msg: "The data feed couldn't be reached. Your weekly method and prices are unaffected.", retry: true }, () => renderSuggestions(true));
+      return;
+    }
+  }
+  const d = suggestData || {};
+  const byBucket = {};
+  (d.results || []).forEach((e) => { (byBucket[e.bucket] = byBucket[e.bucket] || []).push(e); });
+  const nSugg = (d.suggestions || []).length;
+  const head = `<div class="screen-count"><span class="sc-n"><b>${nSugg}</b> ${nSugg === 1 ? "suggestion" : "suggestions"} · ${d.universe_scanned || 0} scanned${d.as_of ? ` · fundamentals as of ${esc(d.as_of)}` : ""}</span>
+      <button class="sc-clear" id="sgRefresh">↻ Rescan</button></div>`;
+  let html = banner + head;
+  let any = false;
+  _sgOrder.forEach((bk) => {
+    const list = byBucket[bk];
+    if (!list || !list.length) return;
+    any = true;
+    const meta = _sgBucketMeta[bk] || {};
+    html += `<div class="sg-sec-h"><span class="sg-sec-t ${meta.cls}">${meta.ic} ${esc((list[0] || {}).bucket_label)} <span class="sg-sec-n">${list.length}</span></span><span class="sg-sec-d">${esc(meta.desc || "")}</span></div>`;
+    html += `<div class="stocklist">${list.map(suggestionCard).join("")}</div>`;
+  });
+  if (!any) html += stateBox({ icon: "🔍", title: "No candidates right now", msg: "Nothing in the universe meets the method today. No suggestion is better than a forced one." });
+  inner.innerHTML = html;
+  const rf = document.getElementById("sgRefresh");
+  if (rf) rf.addEventListener("click", () => renderSuggestions(true));
+  inner.querySelectorAll(".sg-score-tog").forEach((t) => t.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const chips = t.parentElement.querySelector(".sg-chips");
+    const open = chips.classList.toggle("hidden");
+    t.setAttribute("aria-expanded", String(!open));
+    t.textContent = (open ? "▸" : "▾") + t.textContent.slice(1);
+  }));
+  inner.querySelectorAll(".sg-card").forEach((c) => c.addEventListener("click", () => {
+    const s = c.getAttribute("data-sym");
+    showPage("research"); if (typeof loadResearchStock === "function") loadResearchStock(s);
+  }));
+  setLive();
+}
 
 /* ---------- Short-term screener (Phase C) — SEPARATE daily-timeframe screen.
    Does not use or change the weekly method. Delayed EOD data, clearly labelled.
