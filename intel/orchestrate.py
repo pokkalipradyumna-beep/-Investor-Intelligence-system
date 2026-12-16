@@ -50,14 +50,22 @@ JOBS = {
     "outlook":   ("intel.scan_outlook", [], ["regime"]),
     "commodities": ("intel.scan_commodities", [], []),
     "multisignal": ("intel.scan_multisignal", [], []),
+    # Supplementary valuation anchors (Yahoo TTM EPS / book value) that quality.py
+    # recomputes live P/E & P/B from. Independent; nothing depends on it. OPTIONAL
+    # (see below): a feed hiccup here must never block the other jobs' data commit.
+    "fundamentals_fetch": ("intel.scan_fundamentals_fetch", [], []),
 }
+# Jobs whose failure is recorded in health (visible) but must NOT fail the run or
+# make CI skip the data commit. The valuation anchors change only quarterly and the
+# scan is atomic + cached, so a bad fetch simply keeps the last-good file.
+OPTIONAL = {"fundamentals_fetch"}
 MODES = {
     # daily: keep recommendations fresh; reuse the weekly optimisation (do NOT
     # re-optimise every day — Phase 3 results change slowly).
     "daily": ["regime", "recommend", "news", "outcomes", "outlook", "commodities", "multisignal"],
-    # weekly: full refresh incl. data coverage + optimisation.
-    "weekly": ["data", "optimize", "regime", "recommend", "news", "outcomes", "outlook", "commodities", "multisignal"],
-    "full": ["data", "regime", "optimize", "recommend", "news", "outcomes", "outlook", "commodities", "multisignal"],
+    # weekly: full refresh incl. data coverage + optimisation + valuation anchors.
+    "weekly": ["data", "fundamentals_fetch", "optimize", "regime", "recommend", "news", "outcomes", "outlook", "commodities", "multisignal"],
+    "full": ["data", "fundamentals_fetch", "regime", "optimize", "recommend", "news", "outcomes", "outlook", "commodities", "multisignal"],
 }
 
 
@@ -137,6 +145,15 @@ def run_job(job):
             "error": err, "output_tail": tail.strip()[-500:]}
 
 
+def _blocking_failures(results):
+    """Jobs whose non-success should fail the run (exit 1 -> CI skips the data
+    commit so production keeps its last-good data). OPTIONAL jobs are excluded:
+    their failure is recorded in health for visibility but never blocks the other
+    jobs' fresh data from being committed."""
+    return [r["job"] for r in results
+            if r["status"] != "SUCCESS" and r["job"] not in OPTIONAL]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=list(MODES), default="daily")
@@ -180,8 +197,11 @@ def main():
         release_lock(store)
 
     failed = [r["job"] for r in results if r["status"] != "SUCCESS"]
-    print("\nDone. success=%d failed=%s" % (sum(1 for r in results if r["status"] == "SUCCESS"), failed or "none"))
-    return 1 if failed else 0
+    blocking = _blocking_failures(results)
+    tail = "" if not failed else ("  (blocking: %s)" % (blocking or "none — all optional"))
+    print("\nDone. success=%d failed=%s%s" % (
+        sum(1 for r in results if r["status"] == "SUCCESS"), failed or "none", tail))
+    return 1 if blocking else 0
 
 
 def _write_health(store, run_id, mode, results):

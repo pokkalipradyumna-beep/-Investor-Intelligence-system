@@ -103,6 +103,23 @@ class OrchestratorFailureGuard(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(h["overall"], "OK")
 
+    def test_optional_fundamentals_fetch_failure_does_not_block_commit(self):
+        # An OPTIONAL job failing must keep the run exit code 0 (so CI still
+        # commits every other job's fresh data), while staying visible in health.
+        rc, calls, h = self._run({"fundamentals_fetch"}, "weekly")
+        self.assertIn("fundamentals_fetch", calls)
+        self.assertEqual(rc, 0)                                   # not blocking
+        self.assertEqual(h["jobs"]["fundamentals_fetch"]["last_status"], "FAILED")
+        self.assertEqual(h["overall"], "DEGRADED")                # still surfaced
+        # the other weekly jobs still ran
+        self.assertIn("recommend", calls)
+        self.assertIn("data", calls)
+
+    def test_blocking_job_failure_still_fails_run_in_weekly(self):
+        rc, calls, h = self._run({"regime"}, "weekly")
+        self.assertEqual(rc, 1)                                   # a real job blocks
+        self.assertNotIn("recommend", calls)
+
 
 if __name__ == "__main__":
     unittest.main()
