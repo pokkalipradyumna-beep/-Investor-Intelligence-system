@@ -253,6 +253,10 @@ def evaluate(row):
         "quality_passed": (row.get("qscore") or {}).get("quality_passed"),
         "quality_total": (row.get("qscore") or {}).get("quality_total"),
         "valuation": row.get("valuation"),
+        # valuation provenance: live = P/E & P/B recomputed from the current price
+        # (vs the dated manual snapshot). Lets the UI show a "live" badge.
+        "valuation_live": (row.get("qscore") or {}).get("valuation_live"),
+        "valuation_anchor": (row.get("qscore") or {}).get("valuation_anchor"),
         "chg1w": row.get("chg1w"), "spark": row.get("spark"),
         "ema": sc["ema"],
         "fundamental_passed": sc["fundamental_passed"], "fundamental_applicable": sc["fundamental_applicable"],

@@ -4978,7 +4978,8 @@ function suggestionCard(e) {
   const chgHtml = chg == null ? "" : `<span class="sc-chg ${chg >= 0 ? "up" : "down"}">${chg >= 0 ? "+" : ""}${chg}%</span>`;
   const mb = e.match_breakdown || {};
   const mTitle = esc(`Method match ${e.match}/100 — fundamental ${mb.fundamental}, momentum ${mb.momentum}, valuation ${mb.valuation}, confluence ${mb.confluence} (weighted)`);
-  const val = e.valuation ? `<span class="pill ${e.valuation === "CHEAP" ? "ok" : e.valuation === "FAIR" ? "near" : "no"}">${e.valuation}</span>` : "";
+  const valLive = e.valuation_live ? ` <span style="font-size:9px;font-weight:700;opacity:.7;letter-spacing:.3px" title="P/E &amp; P/B recomputed from today's price (per-share anchor as of ${esc(e.valuation_anchor || "latest quarter")}) — not a stale snapshot">LIVE</span>` : "";
+  const val = e.valuation ? `<span class="pill ${e.valuation === "CHEAP" ? "ok" : e.valuation === "FAIR" ? "near" : "no"}">${e.valuation}${valLive}</span>` : "";
   const ql = e.quality ? `<span class="pill ${e.quality === "PASS" ? "ok" : e.quality === "NEAR" ? "near" : "no"}">Quality ${e.quality}${e.quality_total ? ` ${e.quality_passed}/${e.quality_total}` : ""}</span>` : `<span class="pill na">Not rated</span>`;
   const chips = (e.scorecard || []).map(_sgScoreChip).join("");
   return `<div class="card sg-card ${meta.cls}" data-sym="${e.symbol}" tabindex="0" role="button">
