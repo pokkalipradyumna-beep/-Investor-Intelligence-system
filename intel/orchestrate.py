@@ -53,7 +53,9 @@ JOBS = {
     # Supplementary valuation anchors (Yahoo TTM EPS / book value) that quality.py
     # recomputes live P/E & P/B from. Independent; nothing depends on it. OPTIONAL
     # (see below): a feed hiccup here must never block the other jobs' data commit.
-    "fundamentals_fetch": ("intel.scan_fundamentals_fetch", [], []),
+    # --stale-days 6 (< the 7-day cron gap) guarantees a week-old anchor refetches
+    # rather than being treated as still-fresh and skipped.
+    "fundamentals_fetch": ("intel.scan_fundamentals_fetch", ["--stale-days", "6"], []),
 }
 # Jobs whose failure is recorded in health (visible) but must NOT fail the run or
 # make CI skip the data commit. The valuation anchors change only quarterly and the
