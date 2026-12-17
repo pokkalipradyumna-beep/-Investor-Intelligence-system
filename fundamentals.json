@@ -12,6 +12,7 @@
     "IOC.NS": {"name": "Indian Oil", "type": "oil", "roe": 17, "roce": 18.7, "rev_cagr": -2, "profit_cagr": 62, "de": 0.60, "promoter": 51.5, "pe": 4.4, "pb": 0.9, "fcf_positive": true, "flag": "cyclical; govt-priced; profit CAGR off a low base"},
     "APOLLOHOSP.NS": {"name": "Apollo Hospitals", "type": "hospital", "roe": 18, "roce": 17.4, "rev_cagr": 15, "profit_cagr": 33, "de": 0.90, "promoter": 28.0, "pe": 55.8, "pb": 11.0, "fcf_positive": true},
     "ICICIBANK.NS": {"name": "ICICI Bank", "type": "bank", "roe": 16.5, "nim": 4.18, "gnpa": 1.20, "nnpa": 0.30, "deposit_growth": 15, "promoter": 0, "pe": 19.5, "pb": 3.0},
+    "CANBK.NS": {"name": "Canara Bank", "type": "bank", "roe": 18.1, "nim": 2.55, "gnpa": 1.33, "nnpa": 0.30, "deposit_growth": 9.98, "promoter": 0, "pe": 5.86, "pb": 0.93, "_asof": "Q2 FY27 (Sep 2026), screener.in, added 2026-12-17"},
     "SBIN.NS": {"name": "State Bank of India", "type": "bank", "roe": 16.2, "nim": null, "gnpa": 1.39, "nnpa": 0.36, "deposit_growth": 11, "promoter": 55.45, "pe": 13.0, "pb": 1.7},
     "HDFCBANK.NS": {"name": "HDFC Bank", "type": "bank", "roe": 14.0, "nim": null, "gnpa": 1.11, "nnpa": 0.37, "deposit_growth": 18, "promoter": 0, "pe": 16.5, "pb": 2.17},
     "NMDC.NS": {"name": "NMDC", "type": "mining", "roe": 24, "roce": 27.6, "rev_cagr": 22, "profit_cagr": 17, "de": 0.19, "promoter": 60.8, "pe": 8.1, "pb": 1.6, "fcf_positive": true, "ebitda_cr": 9260, "net_debt_cr": 5920, "shares_cr": 879, "fcf_cr": 1826, "flag": "cyclical iron-ore; quality is cycle-dependent"},

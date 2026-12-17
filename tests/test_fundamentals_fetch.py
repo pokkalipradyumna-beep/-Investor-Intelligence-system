@@ -104,8 +104,11 @@ class TestResearchOverlay(unittest.TestCase):
         # DIXON is a missing-fundamentals stock with supplementary data -> supplementary_only >= 1
         self.assertGreaterEqual(c["supplementary"], 1)
         self.assertGreaterEqual(c["supplementary_total"], 2)
-        # the verified 'complete' count is untouched by supplementary data
-        self.assertEqual(c["complete"], 24)
+        # the verified 'complete' count tracks the curated universe and is
+        # untouched by supplementary data (adding a curated name moves it with the
+        # curated set; a supplementary-only stock like DIXON must NOT inflate it).
+        import quality
+        self.assertEqual(c["complete"], len(quality._load()["companies"]))
         self.assertIn("coverage_pct", cov)
         drow = [r for r in cov["rows"] if r["symbol"] == "DIXON.NS"][0]
         self.assertEqual(drow["status"], "missing")       # still NOT researched
